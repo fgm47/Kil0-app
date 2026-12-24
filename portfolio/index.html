@@ -4,36 +4,22 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Portfolio de prácticas</title>
-<meta name="claude:search" content="Portfolio de una persona que estudia diseño y busca prácticas. La portada es un aparato electrónico con pantalla de puntos: sus teclas recorren los proyectos y un mando gira la figura. Debajo están los proyectos, un despiece técnico de los programas y el contacto. Estética industrial en negro, gris y naranja.">
+<meta name="claude:search" content="Portfolio interactivo de una persona que estudia diseño y busca prácticas. Los proyectos son volúmenes 3D de líneas que giran en un espacio negro, con aspecto de monitor CRT y visualización de datos; al elegir uno, la cámara se acerca y se abre su ficha. Azul, naranja y letra de píxel.">
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
-<a class="saltar" href="#proyectos">Ir a los proyectos</a>
-<header class="portada" id="inicio">
-  <nav aria-label="Secciones"><a href="#proyectos">Proyectos</a><a href="#programas">Programas</a><a href="#sobre-mi">Sobre mí</a><a href="#contacto">Contacto</a></nav>
-  <div class="intro"><h1 id="nombre"></h1><p id="presentacion"></p></div>
-  <div class="aparato" role="group" aria-label="Selector de proyectos">
-    <div class="rueda"></div>
-    <div class="pantalla">
-      <div class="estado"><span id="cuenta"></span><span id="estado"></span></div>
-      <canvas id="matriz" aria-hidden="true"></canvas>
-      <div class="lectura" aria-live="polite"><b id="corto"></b><span id="con"></span></div>
-    </div>
-    <div class="medio"><div class="rejilla"></div><label>Girar <input id="giro" type="range" min="-180" max="180" value="0"></label></div>
-    <div class="teclas">
-      <button type="button" id="antes" aria-label="Proyecto anterior"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
-      <button type="button" id="abrir"><i></i>Abrir</button>
-      <button type="button" id="despues" aria-label="Proyecto siguiente"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-    </div>
-  </div>
+<canvas id="escena" aria-hidden="true"></canvas>
+<div id="etiquetas" aria-hidden="true"></div>
+<header>
+  <div><a href="#inicio"><h1 id="nombre"></h1></a><p id="presentacion"></p></div>
+  <nav aria-label="Secciones"><a href="#sobre-mi">Sobre mí</a><a href="#contacto">Contacto</a></nav>
 </header>
-<main>
-  <section id="proyectos" aria-label="Proyectos"></section>
-  <section class="despiece" id="programas"><h2>Un aparato, seis programas</h2><div class="capas"><div id="explotado"></div><ul id="lista"></ul></div></section>
-  <section class="yo" id="sobre-mi"><h2>Sobre mí</h2><p id="texto-yo"></p><dl id="datos"></dl></section>
-</main>
-<footer id="contacto"><div><h2>Hablemos de las prácticas</h2><div id="enlaces"></div></div><div id="sello"></div></footer>
+<nav id="indice" aria-label="Proyectos"></nav>
+<div id="mandos"><span>Arrastra para girar</span><button type="button" id="pausa">Parar giro</button></div>
+<main id="ficha" tabindex="-1" hidden></main>
+<div id="impreso" aria-hidden="true"></div>
 <script src="contenido.js"></script>
+<script src="escena.js"></script>
 <script src="portfolio.js"></script>
 </body>
 </html>
