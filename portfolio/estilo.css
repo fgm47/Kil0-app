@@ -72,10 +72,33 @@ a:hover,button:hover,[aria-current]{color:var(--rojo)}
 .enlaces a{min-height:44px;display:inline-flex;align-items:center;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.3em;overflow-wrap:anywhere}
 #impreso{display:none}
 
+/* Apartados, Fase Beta y CV */
+.indice.corta{width:min(100%,400px)}
+.indice.corta .entrada{margin:0 0 18px 24px}
+.lista{display:grid;grid-template-columns:repeat(12,1fr);gap:var(--aire) 24px;padding:calc(var(--aire)*.5) 0 var(--aire)}
+.lista a{grid-column:1/-1;display:grid;grid-template-columns:subgrid;align-items:end}
+.lista img{grid-column:1/8;aspect-ratio:16/10;object-fit:cover}
+.lista span{grid-column:9/13;display:grid;gap:10px}
+.lista b{font-size:clamp(24px,2.5vw,38px);letter-spacing:-.04em;line-height:1.1}
+.lista small{font-size:17px;line-height:1.5;color:var(--tenue)}
+.meta a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.3em;margin-right:22px}
+.cv{display:grid;gap:44px}
+.cv section{display:grid;gap:12px}
+.cv h2{font-size:19px;color:var(--tenue)}
+.cv p+p{margin-top:12px}.cv strong{font-weight:600}
+.cv .datos{padding:0!important;gap:14px 24px}
+.cv .enlaces{margin:0;font-size:17px}
+.p-cv .portada{align-items:start;padding-top:clamp(120px,20vh,190px)}
+.p-cv .titular{align-self:start;height:calc(100svh - clamp(120px,20vh,190px) - var(--m));display:flex;flex-direction:column;justify-content:flex-end}
+
+@media screen and (min-width:760px){.p-area h1{font-size:clamp(34px,3.7vw,60px)}}
 @media screen and (max-width:759px){
-  header nav{gap:20px}
+  header{flex-wrap:wrap}header nav{gap:20px}
   .portada{grid-template-columns:minmax(0,1fr);align-content:end;gap:24px;padding-top:calc(58svh + 10px)}
-  .area .portada{padding-top:60svh}
+  .p-proyecto .portada{padding-top:60svh}
+  .p-cv .titular{height:auto}
+  .p-cv .portada{padding-top:58svh}
+  .lista{gap:56px 0}.lista a{display:block}.lista span{margin-top:16px}
   .indice,.lado{justify-self:start;width:100%}
   .relato,.union,.bloque,.grande .pie{display:block}
   .relato>div,.union>div{margin-top:28px}
@@ -83,9 +106,11 @@ a:hover,button:hover,[aria-current]{color:var(--rojo)}
   .fotos,.grande .fotos{margin:24px 0 0;gap:14px}
   .grande{display:flex;flex-direction:column}.grande .pie p{margin-top:14px}
 }
+@media screen and (max-width:620px){header nav{width:100%;justify-content:space-between}}
 @media (max-width:420px){#nombre{font-size:17px}header nav{gap:16px}.suelta .datos,.datos{gap:24px 16px}}
 
 @page{size:A4 landscape;margin:0}
+@page cv{size:A4 portrait;margin:0}
 @media print{
   *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
   body>*:not(#impreso){display:none!important}
@@ -93,7 +118,7 @@ a:hover,button:hover,[aria-current]{color:var(--rojo)}
   .hoja{position:relative;height:209.5mm;overflow:hidden;break-after:page;background:#000;padding:14mm;font-size:10.5pt}
   .hoja:last-child{break-after:auto}
   .hoja canvas{position:absolute;inset:0;width:100%;height:100%}
-  .hoja h1{font-size:34pt}.hoja h2{font-size:15pt}
+  .hoja h1{font-size:34pt}.p0 h1{font-size:28pt;max-width:12ch}.hoja h2{font-size:15pt}
   .hoja>.titular{position:absolute;left:14mm;bottom:14mm}.hoja>.titular p{margin-top:3mm;color:var(--tenue)}
   .hoja>.entrada{position:absolute;right:14mm;bottom:14mm;width:88mm;font-size:12pt}
   .hoja .portada{min-height:0;height:181mm;padding:0}
@@ -103,4 +128,8 @@ a:hover,button:hover,[aria-current]{color:var(--rojo)}
   .hoja .fotos img{height:100%;min-height:0;object-fit:contain;object-position:top}
   .hoja .f1{grid-template-rows:100%}.hoja .f2{grid-template-rows:repeat(2,minmax(0,1fr))}.hoja .par .f2{grid-template-rows:100%}.hoja :is(.f3,.f4){grid-template-rows:repeat(2,minmax(0,1fr))}
   .hoja .fotos img:nth-child(n+5){display:none}
+  .hojacv{page:cv;background:#fff;color:#111;height:296mm;overflow:hidden;padding:20mm;font-size:10.5pt;line-height:1.45}
+  .hojacv h1{font-size:27pt}.hojacv .cv{margin-top:13mm;gap:7mm}.hojacv .cv section{grid-template-columns:42mm 1fr;gap:6mm}
+  .hojacv .cv h2{font-size:11pt;color:#4a3fd6}.hojacv .datos{gap:2.5mm 6mm!important}.hojacv .datos dt{color:#555;font-size:9pt}
+  .hojacv .enlaces{font-size:10.5pt}.hojacv .enlaces a{min-height:0}
 }

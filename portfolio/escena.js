@@ -1,4 +1,4 @@
-/* Escena 3D con Three.js. Cada proyecto es un objeto que gira y se dibuja con una trama
+/* Escena 3D con Three.js. Cada apartado es un objeto que gira y se dibuja con una trama
    de puntos cuadrados, delante de un halo de luz. Expone ESCENA para portfolio.js. */
 const ESCENA = (() => {
 const cv = document.getElementById("escena"), V2 = THREE.Vector2, V3 = THREE.Vector3;
@@ -50,7 +50,7 @@ const deGlb = async nombre => { // modelo .glb cualquiera, centrado y a escala
   return o;
 };
 const mundo = new THREE.Scene();
-const cosas = PORTFOLIO.proyectos.map(p => { const c = { pose: POSE[p.modelo] || { tilt: .3, r: 74 }, o: null, a: 0, abre: 0 }, M = (window.MODELOS || {})[p.modelo];
+const cosas = PORTFOLIO.areas.map(p => { const c = { pose: POSE[p.modelo] || { tilt: .3, r: 74 }, o: null, a: 0, abre: 0 }, M = (window.MODELOS || {})[p.modelo];
   const mete = o => { o.g.visible = false; o.g.traverse(x => { x.frustumCulled = false; }); mundo.add(o.g); c.o = o; };
   if (M) mete(porPiezas(M)); else if (p.modelo) deGlb(p.modelo).then(mete).catch(e => console.warn(`No se ha podido cargar modelos/${p.modelo}. Con doble clic el navegador no deja leer archivos .glb: súbelo a una web o usa un servidor local.`, e));
   return c; });
