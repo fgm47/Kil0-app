@@ -7,25 +7,29 @@
      Si dejas "imagen" vacío, se ve un hueco que te recuerda qué falta.
    - Para quitar un proyecto, borra su bloque entero { … }.
    - Para añadir uno, copia y pega un bloque.
+   - "corto" es el nombre en la pantalla del aparato (hasta 8 letras) y
+     "forma" lo que gira en ella: pesa, anillo, escalera, onda o esfera.
    - Cuando un proyecto esté terminado, cambia  listo: false  por  listo: true
    ============================================================ */
 const PORTFOLIO = {
   nombre: "Tu nombre",
   presentacion: "Estudio Diseño Integral y Gestión de la Imagen y busco prácticas. Trabajo en gráfico, espacio, 3D y objetos con electrónica.",
 
-  // Frases de la portada, una por programa.
+  // Despiece: para qué usas cada programa.
   programas: {
+    autocad: "Planos, plantas y cotas para fabricar.",
     illustrator: "Dibujo vectorial: logotipos, iconos e ilustración.",
-    indesign: "Maquetación: catálogos, revistas y dosieres.",
+    indesign: "Retícula y maquetación: catálogos, revistas y dosieres.",
     photoshop: "Imagen: retoque, color y fotomontaje.",
-    autocad: "Planos: alzados, plantas y cotas para fabricar.",
-    blender: "3D: modelado, materiales y render.",
-    arduino: "Electrónica: prototipos que responden. Mueve el regulador."
+    blender: "Volumen: modelado, materiales y render.",
+    arduino: "Electrónica: prototipos que responden."
   },
 
   proyectos: [
     {
       titulo: "KILO, registro de entrenamiento",
+      corto: "Kilo",
+      forma: "pesa",
       tipo: "Aplicación web",
       ano: "2026",
       programas: "HTML, CSS y JavaScript",
@@ -39,6 +43,8 @@ const PORTFOLIO = {
     },
     {
       titulo: "Identidad gráfica",
+      corto: "Marca",
+      forma: "anillo",
       tipo: "Marca y editorial",
       ano: "",
       programas: "Illustrator e InDesign",
@@ -53,6 +59,8 @@ const PORTFOLIO = {
     },
     {
       titulo: "Espacio o stand",
+      corto: "Espacio",
+      forma: "escalera",
       tipo: "Espacio y 3D",
       ano: "",
       programas: "AutoCAD y Blender",
@@ -67,6 +75,8 @@ const PORTFOLIO = {
     },
     {
       titulo: "Objeto interactivo",
+      corto: "Objeto",
+      forma: "onda",
       tipo: "Prototipo",
       ano: "",
       programas: "Arduino",

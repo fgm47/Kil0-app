@@ -1,23 +1,24 @@
 {
 const P = PORTFOLIO, $ = i => document.getElementById(i);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+const letras = s => Math.max(1, ...String(s).split(/\s+/).map(w => w.length));
 
 /* ---------- Textos ---------- */
 document.title = P.nombre === "Tu nombre" ? "Portfolio de prácticas" : "Portfolio de " + P.nombre;
-const letras = s => Math.max(1, ...String(s).split(/\s+/).map(w => w.length));
 $("nombre").textContent = P.nombre;
 $("nombre").style.setProperty("--n", letras(P.nombre));
 $("presentacion").textContent = P.presentacion;
 $("texto-yo").textContent = P.sobreMi;
-$("datos").innerHTML = P.datos.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("");
-$("proyectos").innerHTML = P.proyectos.map(p => `<article>
+const filas = l => l.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join("");
+$("datos").innerHTML = filas(P.datos);
+$("proyectos").innerHTML = P.proyectos.map((p, i) => `<article id="proyecto-${i + 1}">
   <div class="foto ${p.formato === "movil" ? "movil" : ""}">${p.imagen
     ? `<img src="img/${esc(encodeURIComponent(p.imagen))}" alt="${esc(p.descripcionImagen)}">`
     : `<div class="hueco"><span>Aquí va tu imagen</span><b>${esc(p.sugerencia)}</b></div>`}</div>
-  <div class="texto"><h2 style="--n:${letras(p.titulo)}">${esc(p.titulo)}</h2>
+  <div class="texto"><div><h2 style="--n:${letras(p.titulo)}">${esc(p.titulo)}</h2>
     <p class="ficha">${esc([p.tipo, p.ano].filter(Boolean).join(", "))}<br>${esc(p.programas)}</p>
-    ${p.listo ? "" : `<p class="aviso">Por completar</p>`}
-    <dl><dt>Encargo</dt><dd>${esc(p.encargo)}</dd><dt>Proceso</dt><dd>${esc(p.proceso)}</dd><dt>Resultado</dt><dd>${esc(p.resultado)}</dd></dl>
+    ${p.listo ? "" : `<p class="aviso">Por completar</p>`}</div>
+    <dl>${filas([["Encargo", p.encargo], ["Proceso", p.proceso], ["Resultado", p.resultado]])}</dl>
   </div></article>`).join("");
 const web = (n, u) => u && `<a href="${esc(/^https?:\/\//.test(u) ? u : "https://" + u)}">${n}</a>`;
 $("enlaces").innerHTML = [
@@ -26,88 +27,103 @@ $("enlaces").innerHTML = [
   web("Behance", P.behance), web("Instagram", P.instagram), web("LinkedIn", P.linkedin)
 ].filter(Boolean).join("");
 
-/* ---------- La lámpara: una sola geometría, seis maneras de verla ---------- */
-// T tinta, R lámpara, M metal, S sombra, C luz
-const T = "#141228", R = "#ff4d5e", M = "#8b87bd", S = "#8f1d63", C = "#93f0e6", AZ = "#1769ff";
-const PANTALLA = "M-30 0C-34 62-82 78-102 132L102 132C82 78 34 62 30 0Z", GIRO = "translate(300 170) rotate(25)";
-const BASE = "M322 560C322 534 366 522 410 522S498 534 498 560Z";
-const BRAZO1 = "M410 524L474 336", BRAZO2 = "M474 336L306 160";
-const lampara = (tono = R, plano = false) => `
-  <g fill="none" stroke-linecap="round"><path d="${BRAZO1}" stroke="${M}" stroke-width="15"/><path d="${BRAZO2}" stroke="${M}" stroke-width="15"/>
-  ${plano ? "" : `<path d="${BRAZO1}${BRAZO2}" stroke="${C}" stroke-width="3" transform="translate(-3 -2)"/>`}</g>
-  <path d="${BASE}" fill="${tono}"/>${plano ? "" : `<path d="M410 522C454 522 498 534 498 560H430C452 550 446 530 410 522Z" fill="${S}"/>`}
-  <circle cx="474" cy="336" r="17" fill="${tono}" stroke="${M}" stroke-width="6"/>
-  <g transform="${GIRO}"><rect x="-21" y="-34" width="42" height="40" rx="9" fill="${M}"/>
-    <path d="${PANTALLA}" fill="${tono}"/>
-    ${plano ? "" : `<path d="M8 0H30C34 62 82 78 102 132H52C44 84 12 60 8 0Z" fill="${S}"/><path d="M-19 8C-22 62-66 84-84 124" fill="none" stroke="${C}" stroke-width="7" stroke-linecap="round"/>`}
-  </g>`;
-const mesa = c => `<path d="M-40 560H720" stroke="${c}" stroke-width="4"/>`;
-const nodo = (x, y) => `<rect x="${x - 5}" y="${y - 5}" width="10" height="10" fill="#fff" stroke="${AZ}" stroke-width="2.5"/>`;
-const tirador = (x, y, a, b) => `<path d="M${x} ${y}L${a} ${b}" stroke="${AZ}" stroke-width="2"/><circle cx="${a}" cy="${b}" r="5" fill="${AZ}"/>`;
-const hoja = (x, y, w, h, c = "#fff") => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
-const renglones = (x, y, w, n) => Array.from({ length: n }, (_, i) => `<path d="M${x} ${y + i * 13}h${i === n - 1 ? w * .6 : w}" stroke="${T}" stroke-opacity=".55" stroke-width="4"/>`).join("");
-const cota = (x1, y1, x2, y2, t, tx, ty, g = 0) => `<path d="M${x1} ${y1}L${x2} ${y2}" marker-start="url(#f)" marker-end="url(#f)"/><text x="${tx}" y="${ty}" fill="${C}" stroke="none" text-anchor="middle" ${g ? `transform="rotate(${g} ${tx} ${ty})"` : ""}>${t}</text>`;
-
-// Malla de la pantalla: anillos elípticos y meridianos del mismo perfil
-const perfil = [[0, 30], [26, 37], [52, 55], [78, 76], [104, 91], [132, 102]];
-const malla = perfil.map(([y, r]) => `<ellipse cy="${y}" rx="${r}" ry="${r * .2}"/>`).join("")
-  + Array.from({ length: 12 }, (_, i) => { const a = i / 12 * 2 * Math.PI; return `<path d="M${perfil.map(([y, r]) => (r * Math.cos(a)).toFixed(1) + " " + (y + r * .2 * Math.sin(a)).toFixed(1)).join("L")}"/>`; }).join("");
-const perfilB = [[560, 88], [546, 82], [533, 60], [524, 22]];
-const mallaB = perfilB.map(([y, r]) => `<ellipse cx="410" cy="${y}" rx="${r}" ry="${r * .2}"/>`).join("")
-  + Array.from({ length: 14 }, (_, i) => { const a = i / 14 * 2 * Math.PI; return `<path d="M${perfilB.map(([y, r]) => (410 + r * Math.cos(a)).toFixed(1) + " " + (y + r * .2 * Math.sin(a)).toFixed(1)).join("L")}"/>`; }).join("");
-const tubo = (x1, y1, x2, y2, n) => { const l = Math.hypot(x2 - x1, y2 - y1), nx = -(y2 - y1) / l * 8, ny = (x2 - x1) / l * 8;
-  return `<path d="M${x1 + nx} ${y1 + ny}L${x2 + nx} ${y2 + ny}M${x1} ${y1}L${x2} ${y2}M${x1 - nx} ${y1 - ny}L${x2 - nx} ${y2 - ny}"/>`
-    + Array.from({ length: n + 1 }, (_, i) => { const x = x1 + (x2 - x1) * i / n, y = y1 + (y2 - y1) * i / n; return `<path d="M${x + nx} ${y + ny}L${x - nx} ${y - ny}"/>`; }).join(""); };
-
-const VISTAS = {
-  illustrator: ["Illustrator", () => hoja(20, 40, 640, 560) + lampara("#ffb0b8", true) + `
-    <g fill="none" stroke="${AZ}" stroke-width="2.5"><path d="${BASE}${BRAZO1}${BRAZO2}"/><path d="${PANTALLA}" transform="${GIRO}"/></g>
-    ${nodo(322, 560)}${nodo(498, 560)}${tirador(410, 522, 340, 522)}${tirador(410, 522, 480, 522)}${nodo(410, 522)}${nodo(474, 336)}
-    <g transform="${GIRO}">${tirador(-30, 0, -34, 72)}${tirador(-102, 132, -80, 72)}${tirador(30, 0, 34, 72)}${tirador(102, 132, 80, 72)}${nodo(-30, 0)}${nodo(30, 0)}${nodo(-102, 132)}${nodo(102, 132)}</g>`],
-  indesign: ["InDesign", () => `<path d="M12 112H680V572H12Z" fill="${T}" opacity=".25"/>` + hoja(0, 100, 335, 460) + hoja(335, 100, 335, 460, C) + `
-    <text x="34" y="182" fill="${T}" style="font:800 40px Anybody,Arial;font-stretch:120%">Lámpara</text><text x="34" y="224" fill="${T}" style="font:800 40px Anybody,Arial;font-stretch:120%">de mesa</text>
-    ${renglones(34, 262, 124, 19)}${renglones(178, 262, 124, 13)}
-    <g transform="translate(322 128) scale(.62)">${lampara()}</g>${renglones(370, 506, 124, 2)}
-    <g fill="none" stroke="#d61fc0" stroke-width="1.5"><path d="M30 130H305V530H30ZM365 130H640V530H365Z"/></g>
-    <g fill="none" stroke="#8a3ffc" stroke-width="1.5"><path d="M160 130V530M176 130V530M495 130V530M511 130V530"/></g>`],
-  photoshop: ["Photoshop", () => `<defs><pattern id="p" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(25)"><circle cx="5.5" cy="5.5" r="3" fill="${T}"/></pattern>
-      <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#5a4fb8"/><stop offset="1" stop-color="#ff8fa3"/></linearGradient>
-      <pattern id="q" width="28" height="28" patternUnits="userSpaceOnUse"><path fill="#fff" d="M0 0h28v28H0z"/><path fill="#ddd" d="M0 0h14v14H0zM14 14h14v14H14z"/></pattern></defs>
-    <rect x="60" y="40" width="600" height="540" fill="url(#q)"/><path d="M60 40H660V360C520 440 330 380 60 580Z" fill="url(#g)"/>
-    <ellipse cx="440" cy="562" rx="180" ry="16" fill="url(#p)"/>${lampara()}
-    <g transform="${GIRO}"><path d="M8 0H30C34 62 82 78 102 132H52C44 84 12 60 8 0Z" fill="url(#p)"/></g>
-    <g fill="none" stroke="#fff" stroke-width="2"><path d="M60 40H660V580H60Z"/><path d="M260 40V580M460 40V580M60 220H660M60 400H660" opacity=".7"/></g>
-    <path d="M52 90V32H110M610 32H668V90M668 530V588H610M110 588H52V530" fill="none" stroke="${C}" stroke-width="6"/>`],
-  autocad: ["AutoCAD", () => hoja(-20, 30, 720, 590, "#0c0b14") + `<defs><marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 2L10 5L0 8Z" fill="${C}"/></marker></defs>
-    <g fill="none" stroke="#fff" stroke-width="2.5"><path d="${BASE}"/>${["M403 522L467 338M417 524L481 340M469 341L302 166M479 331L312 156"].map(d => `<path d="${d}"/>`).join("")}<circle cx="474" cy="336" r="17" fill="${T}"/><circle cx="474" cy="336" r="5"/>
-    <g transform="${GIRO}"><path d="${PANTALLA}" fill="${T}"/><rect x="-21" y="-34" width="42" height="34" rx="6" fill="${T}"/><path d="M-94 118H94"/></g></g>
-    <g stroke="#ff8fa3" stroke-width="1.5" stroke-dasharray="18 5 4 5" fill="none"><path d="M410 490V572"/><path d="M0 -60V170" transform="${GIRO}"/><path d="M440 336H508M474 302V370"/></g>
-    <g stroke="${C}" stroke-width="1.5" fill="none"><path d="M322 566V604M498 566V604M328 124H650M504 560H650" opacity=".6"/>
-    ${cota(322, 596, 498, 596, "Ø 176", 410, 588)}${cota(638, 124, 638, 560, "436", 628, 342, -90)}
-    <g transform="${GIRO}"><path d="M-102 138V176M102 138V176" opacity=".6"/>${cota(-102, 168, 102, 168, "Ø 204", 0, 192)}</g></g>`],
-  blender: ["Blender", () => hoja(-20, 30, 720, 590, "#3b3a4a") + `
-    <g stroke="#686680" stroke-width="1.5">${Array.from({ length: 15 }, (_, i) => `<path d="M${340 + (i - 7) * 34} 440L${340 + (i - 7) * 51.4} 620"/>`).join("")}${[440, 462, 490, 526, 570, 620].map(y => { const k = 238 + (y - 440) * .678; return `<path d="M${340 - k} ${y}H${340 + k}"/>`; }).join("")}</g>
-    <path d="M-20 526H700" stroke="#ff5a6e" stroke-width="2.5"/><path d="M340 440V620" stroke="#8bd450" stroke-width="2.5"/>
-    <g opacity=".45">${lampara("#b9aab4", true)}</g>
-    <g fill="none" stroke="#ffb054" stroke-width="1.6">${mallaB}${tubo(410, 524, 474, 336, 9)}${tubo(474, 336, 306, 160, 11)}<g transform="${GIRO}">${malla}</g><circle cx="474" cy="336" r="17"/><ellipse cx="474" cy="336" rx="7" ry="17"/></g>`],
-  arduino: ["Arduino", () => `<defs><linearGradient id="h" x1=".55" y1="0" x2=".4" y2="1"><stop stop-color="#e2fffb"/><stop offset="1" stop-color="${C}" stop-opacity=".28"/></linearGradient></defs>
-    <path d="M154 246L-60 560H352L336 330Z" fill="url(#h)" style="opacity:var(--luz)"/><ellipse cx="146" cy="562" rx="206" ry="13" fill="#d3fff9" style="opacity:var(--luz)"/>
-    ${mesa(M)}
-    <g transform="${GIRO}"><ellipse cy="132" rx="46" ry="30" fill="#d3fff9" style="opacity:calc(.25 + var(--luz)*.75)"/></g>${lampara()}
-    <g fill="none" stroke-width="5" stroke-linecap="round"><path d="M490 548C530 545 500 424 566 424S588 440 588 456" stroke="${R}"/><path d="M488 554C548 556 520 406 590 406S610 430 610 456" stroke="${M}"/></g>
-    <g><rect x="546" y="450" width="150" height="108" rx="7" fill="#17606e"/><rect x="532" y="470" width="42" height="34" fill="#c9ced1"/><rect x="536" y="524" width="34" height="22" fill="${T}"/>
-    <rect x="580" y="456" width="106" height="11" fill="${T}"/><rect x="606" y="541" width="80" height="11" fill="${T}"/><rect x="604" y="508" width="80" height="20" rx="2" fill="${T}"/>
-    <circle cx="596" cy="488" r="5" fill="${C}" style="opacity:var(--luz)"/><text x="610" y="494" fill="#fff" style="font-weight:700">Pin 9</text></g>`]
+/* ---------- Figuras de la pantalla: nubes de puntos en 3D ---------- */
+const TAU = Math.PI * 2, serie = (n, f) => Array.from({ length: n }, (_, i) => f(i / n, i));
+const linea = (a, b, n) => serie(n, t => a.map((v, k) => v + (b[k] - v) * t));
+const FORMAS = {
+  pesa: () => [
+    ...[-.95, -.72, .72, .95].flatMap(x => { const g = Math.abs(x) > .8 ? .5 : .74; return [g, g * .55].flatMap(r => serie(46, t => [x, r * Math.cos(t * TAU), r * Math.sin(t * TAU)])); }),
+    ...[-.95, -.72].flatMap(x => serie(12, t => { const c = Math.cos(t * TAU) * .62, s = Math.sin(t * TAU) * .62; return [[x + .11, c, s], [-x - .11, c, s]]; }).flat()),
+    ...serie(6, a => linea([-1.25, .09 * Math.cos(a * TAU), .09 * Math.sin(a * TAU)], [1.25, .09 * Math.cos(a * TAU), .09 * Math.sin(a * TAU)], 40)).flat()],
+  anillo: () => serie(44, u => serie(12, v => { const r = .78 + .3 * Math.cos(v * TAU); return [r * Math.cos(u * TAU), r * Math.sin(u * TAU), .3 * Math.sin(v * TAU)]; })).flat(),
+  escalera: () => serie(6, (_, i) => { const x = -.95 + i * .32, y = -.8 + i * .29, x2 = x + .32, y2 = y + .29;
+    return [-.6, .6].flatMap(z => [...linea([x, y, z], [x, y2, z], 7), ...linea([x, y2, z], [x2, y2, z], 7), ...linea([x2, -.8, z], [x2, y2, z], 5 + i * 3)])
+      .concat(linea([x, y2, -.6], [x, y2, .6], 18), linea([x, y, -.6], [x, y, .6], 18)); }).flat()
+    .concat(linea([-.95, -.8, -.6], [.97, -.8, -.6], 34), linea([-.95, -.8, .6], [.97, -.8, .6], 34)),
+  onda: t => serie(26, u => serie(26, v => { const x = u * 2.4 - 1.2, z = v * 2.4 - 1.2, d = Math.hypot(x, z); return [x, .34 * Math.cos(d * 6 - t * 2.4) * Math.exp(-d * .9), z]; })).flat(),
+  esfera: () => serie(520, (t, i) => { const y = 1 - 2 * t, r = Math.sqrt(1 - y * y), a = i * 2.39996; return [r * Math.cos(a), y, r * Math.sin(a)]; })
 };
-const ver = k => {
-  $("escena").innerHTML = `<svg viewBox="-20 20 720 606" role="img" aria-label="Lámpara de mesa vista en ${VISTAS[k][0]}">${VISTAS[k][1]()}</svg>`;
-  $("frase").textContent = P.programas[k];
-  $("regulador").classList.toggle("fuera", k !== "arduino");
-  document.documentElement.style.setProperty("--luz", k === "arduino" ? $("luz").value / 100 : 1);
-  for (const b of $("botones").children) b.setAttribute("aria-pressed", b.dataset.k === k);
+const W = 64, H = 38, cv = $("matriz"), cx = cv.getContext("2d");
+let actual = 0, giro = 0, tiempo = 0, fija = null;
+const figura = () => FORMAS[P.proyectos[actual].forma] || FORMAS.esfera;
+const pinta = () => {
+  const luz = new Float32Array(W * H), f = figura(), a = .6 + giro + tiempo * .45, ca = Math.cos(a), sa = Math.sin(a), ci = Math.cos(.42), si = Math.sin(.42);
+  for (const [x, y, z] of f === FORMAS.onda ? f(tiempo) : fija) {
+    const X = x * ca + z * sa, Z0 = z * ca - x * sa, Y = y * ci - Z0 * si, Z = y * si + Z0 * ci, k = 3.6 / (3.6 - Z);
+    const i = Math.round(W / 2 + X * k * 16.5), j = Math.round(H / 2 - Y * k * 16.5);
+    if (i >= 0 && i < W && j >= 0 && j < H) luz[j * W + i] = Math.max(luz[j * W + i], Math.min(1, .55 + Z * .5));
+  }
+  const s = cv.width / W;
+  cx.clearRect(0, 0, cv.width, cv.height);
+  for (let q = 0; q < luz.length; q++) {
+    const l = luz[q], r = s * (l ? .4 : .2);
+    cx.fillStyle = l ? `rgba(255,255,255,${Math.max(.28, l).toFixed(2)})` : "#242528";
+    cx.beginPath(); cx.arc((q % W + .5) * s, ((q / W | 0) + .5) * s, r, 0, TAU); cx.fill();
+  }
 };
-$("botones").innerHTML = Object.entries(VISTAS).map(([k, v]) => `<button type="button" data-k="${k}">${v[0]}</button>`).join("");
-$("botones").addEventListener("click", e => { const b = e.target.closest("button"); if (b) ver(b.dataset.k); });
-$("luz").addEventListener("input", e => document.documentElement.style.setProperty("--luz", e.target.value / 100));
-ver("arduino");
+const elige = i => {
+  actual = (i + P.proyectos.length) % P.proyectos.length;
+  const p = P.proyectos[actual];
+  fija = figura()(0);
+  $("cuenta").textContent = `Proyecto ${actual + 1} de ${P.proyectos.length}`;
+  $("estado").textContent = p.listo ? "Listo" : "Por completar";
+  $("estado").style.setProperty("--led", p.listo ? "#3ddc84" : "#ff4f1f");
+  $("corto").textContent = p.corto || p.titulo;
+  $("con").textContent = p.programas;
+  pinta();
+};
+cv.width = W * 14; cv.height = H * 14;
+$("antes").addEventListener("click", () => elige(actual - 1));
+$("despues").addEventListener("click", () => elige(actual + 1));
+$("abrir").addEventListener("click", () => $("proyecto-" + (actual + 1)).scrollIntoView());
+$("giro").addEventListener("input", e => { giro = e.target.value * Math.PI / 180; pinta(); });
+if (P.proyectos.length) elige(0);
+
+/* Gira despacio solo mientras se ve, y nunca si se ha pedido menos movimiento */
+const quieto = matchMedia("(prefers-reduced-motion:reduce)");
+let visible = true, antes = 0;
+const vigia = new IntersectionObserver(e => { visible = e[0].isIntersecting; });
+vigia.observe(cv);
+const paso = t => {
+  if (t - antes > 45) { const d = Math.min(.1, (t - antes) / 1000); antes = t; if (visible && !quieto.matches && P.proyectos.length) { tiempo += d; pinta(); } }
+  requestAnimationFrame(paso);
+};
+requestAnimationFrame(paso);
+
+/* ---------- Despiece en axonometría ---------- */
+const iso = (x, y, z = 0) => [((x - y) * .9).toFixed(1), ((x + y) * .3 - z).toFixed(1)].join(" ");
+const poli = (l, z = 0) => "M" + l.map(([x, y]) => iso(x, y, z)).join("L") + "Z";
+const caja = (x, y, w, h, r = 0) => r ? [[x + w - r, y + r, -90], [x + w - r, y + h - r, 0], [x + r, y + h - r, 90], [x + r, y + r, 180]].flatMap(([a, b, g]) => serie(7, (_, i) => { const t = (g + i * 15) * Math.PI / 180; return [a + r * Math.cos(t), b + r * Math.sin(t)]; })) : [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+const circ = (x, y, r, z = 0, n = 36) => poli(serie(n, t => [x + r * Math.cos(t * TAU), y + r * Math.sin(t * TAU)]), z);
+const tr = (d, o = "") => `<path d="${d}" ${o}/>`, seg = (...l) => "M" + l.map(q => iso(...q)).join("L");
+const base = (g = 0) => (g ? tr(poli(caja(-100, -120, 200, 240, 18), -g), 'fill="#0a0a0b"') : "") + tr(poli(caja(-100, -120, 200, 240, 18)), 'fill="#0a0a0b"');
+const CAPAS = [
+  ["autocad", "AutoCAD", () => base(16) + tr(poli(caja(-84, -104, 168, 118, 10))) + tr(poli(caja(-84, 66, 168, 38, 8))) + tr(seg([-28, 66], [-28, 104])) + tr(seg([28, 66], [28, 104])) + tr(circ(0, 85, 11)) + serie(12, (_, i) => tr(circ(-77 + i * 14, 40, 3, 0, 10))).join("")],
+  ["illustrator", "Illustrator", () => base() + tr(circ(0, -20, 66), 'stroke="#ff4f1f" stroke-width="2"') + tr(seg([-66, -86], [66, -86])) + tr(seg([-66, 46], [66, 46])) + tr(seg([-66, -86], [-66, 46])) + tr(seg([66, -86], [66, 46])) + [[0, -86], [0, 46], [-66, -20], [66, -20]].map(([x, y]) => tr(poli(caja(x - 5, y - 5, 10, 10)), 'fill="#fff"')).join("") + [[-66, -86], [66, -86], [-66, 46], [66, 46]].map(([x, y]) => tr(circ(x, y, 4, 0, 12), 'fill="#fff"')).join("")],
+  ["indesign", "InDesign", () => base() + [0, 1, 2, 3].map(i => tr(poli(caja(-84 + i * 43, -104, 39, 208)))).join("") + serie(9, (_, i) => tr(seg([-84, -84 + i * 22], [84, -84 + i * 22]), 'opacity=".45"')).join("") + tr(poli(caja(-84, -104, 82, 86)), 'fill="#ff4f1f" stroke="none"')],
+  ["photoshop", "Photoshop", () => base() + serie(13, (_, i) => serie(15, (_, j) => { const x = -84 + i * 14, y = -98 + j * 14, r = 6.6 * Math.max(.12, 1 - Math.hypot(x - 20, y + 25) / 135); return tr(circ(x, y, r, 0, 10), 'fill="#e9e9ea" stroke="none"'); }).join("")).join("")],
+  ["blender", "Blender", () => base() + [0, .2, .4, .6, .8, .94].map(h => tr(circ(0, 0, 78 * Math.sqrt(1 - h * h), h * 62))).join("") + serie(16, a => tr("M" + serie(10, (_, i) => { const h = i / 9, r = 78 * Math.sqrt(1 - h * h); return iso(r * Math.cos(a * TAU), r * Math.sin(a * TAU), h * 62); }).join("L"))).join("")],
+  ["arduino", "Arduino", () => base(8) + [[-60, -70, 56, 56, 12], [30, -84, 44, 26, 8], [-70, 60, 34, 34, 8], [20, 50, 60, 30, 8]].map(([x, y, w, h, z]) => tr(poli(caja(x, y, w, h)), 'fill="#0a0a0b"') + [[x + w, y], [x + w, y + h], [x, y + h]].map(([a, b]) => tr(seg([a, b], [a, b, z]))).join("") + tr(poli(caja(x, y, w, h), z), 'fill="#17181a"')).join("")
+    + `<g stroke="#ff4f1f" stroke-width="2">${tr(seg([-4, -50], [14, -50], [30, -66]))}${tr(seg([-4, -30], [20, -30], [44, -6], [44, 50]))}${tr(seg([-46, -14], [-46, 40], [-54, 48], [-54, 60]))}${tr(seg([-22, -14], [-22, 50], [-6, 66], [20, 66]))}</g>`]
+];
+// La separación entre capas se calcula para que cada una quede a la altura de su texto
+const despieza = paso => {
+  $("explotado").innerHTML = `<svg viewBox="-215 ${-paso / 2} 430 ${paso * 6}" role="img" aria-label="Despiece del aparato en seis capas, una por programa"><g fill="none" stroke="#e9e9ea" stroke-width="1.1" stroke-linejoin="round">
+  ${[[-100, 120], [100, 120], [100, -120]].map(([x, y]) => `<path d="M${iso(x, y)}L${iso(x, y, -paso * 5)}" stroke-dasharray="2 6" opacity=".7"/>`).join("")}
+  ${CAPAS.map((c, i) => [c, i]).reverse().map(([c, i]) => `<g transform="translate(0 ${i * paso})">${c[2]()}</g>`).join("")}</g></svg>`;
+};
+$("lista").innerHTML = CAPAS.map(([k, n]) => `<li><b>${n}</b><span>${esc(P.programas[k])}</span></li>`).join("");
+
+const mide = new ResizeObserver(() => { const e = $("explotado"); if (e.clientWidth) despieza(430 * e.clientHeight / 6 / e.clientWidth); });
+mide.observe($("explotado"));
+
+/* ---------- Sello ---------- */
+const dientes = [...serie(15, (_, i) => [i * 14 + 2, 0]), ...serie(15, (_, i) => [i * 14 + 2, 448]), ...serie(33, (_, i) => [0, i * 14]), ...serie(33, (_, i) => [198, i * 14])];
+$("sello").innerHTML = `<svg viewBox="0 0 198 448" role="img" aria-label="Sello con un planeta y un degradado de luz"><defs>
+  <mask id="m"><path fill="#fff" d="M0 0h198v448H0z"/>${dientes.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.6"/>`).join("")}</mask>
+  <clipPath id="k"><path d="M14 14h170v420H14z"/></clipPath><filter id="b" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="22"/></filter><filter id="b2"><feGaussianBlur stdDeviation="5"/></filter>
+  <filter id="n" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.6 -.5"/></filter></defs>
+  <g mask="url(#m)"><path fill="#ededee" d="M0 0h198v448H0z"/><g clip-path="url(#k)"><path fill="#07080c" d="M14 14h170v420H14z"/>
+  <g filter="url(#b)"><ellipse cx="170" cy="170" rx="60" ry="110" fill="#2f6bff"/><ellipse cx="60" cy="300" rx="110" ry="60" fill="#2456d6"/><ellipse cx="165" cy="268" rx="62" ry="38" fill="#ff3a1a"/><ellipse cx="90" cy="395" rx="130" ry="52" fill="#ffe3cf"/><ellipse cx="120" cy="232" rx="66" ry="14" fill="#fff" transform="rotate(-28 120 232)"/></g>
+  <ellipse cx="66" cy="122" rx="84" ry="112" fill="#07080c" filter="url(#b2)"/><path filter="url(#n)" d="M14 14h170v420H14z" opacity=".35" style="mix-blend-mode:overlay"/></g></g></svg>`;
 }
