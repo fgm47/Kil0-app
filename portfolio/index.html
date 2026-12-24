@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portfolio de prácticas</title>
+<meta name="claude:search" content="Portfolio de una persona que estudia diseño y busca prácticas. La portada muestra una lámpara dibujada como se vería en Illustrator, InDesign, Photoshop, AutoCAD, Blender y Arduino, con un regulador de luz. Debajo están los proyectos, los datos y el contacto. Colores rosa, berenjena, rojo y amarillo.">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<a class="saltar" href="#proyectos">Ir a los proyectos</a>
+<header class="portada" id="inicio">
+  <nav aria-label="Secciones"><a href="#proyectos">Proyectos</a><a href="#sobre-mi">Sobre mí</a><a href="#contacto">Contacto</a></nav>
+  <div class="intro">
+    <h1 id="nombre"></h1>
+    <p id="presentacion"></p>
+  </div>
+  <div class="escena" id="escena"></div>
+  <div class="mandos">
+    <div class="botones" id="botones" role="group" aria-label="Ver la lámpara en cada programa"></div>
+    <p id="frase" aria-live="polite"></p>
+    <label id="regulador">Luz <input id="luz" type="range" min="0" max="100" value="85"></label>
+  </div>
+</header>
+<main>
+  <section id="proyectos" aria-label="Proyectos"></section>
+  <section class="yo" id="sobre-mi"><h2>Sobre mí</h2><p id="texto-yo"></p><dl id="datos"></dl></section>
+</main>
+<footer id="contacto"><h2>Hablemos de las prácticas</h2><div id="enlaces"></div></footer>
+<script src="contenido.js"></script>
+<script src="portfolio.js"></script>
+</body>
+</html>
