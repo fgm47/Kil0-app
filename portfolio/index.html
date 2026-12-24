@@ -4,23 +4,23 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Portfolio de prácticas</title>
-<meta name="claude:search" content="Portfolio interactivo de una persona que estudia diseño y busca prácticas. Los proyectos son volúmenes 3D de líneas que giran en un espacio negro, con aspecto de monitor CRT y visualización de datos; al elegir uno, la cámara se acerca y se abre su ficha. Azul, naranja y letra de píxel.">
+<meta name="claude:search" content="Portfolio de una persona que estudia Diseño Integral y Gestión de la Imagen y busca prácticas. Presenta Fase Beta, un proyecto con cuatro áreas: espacio, objeto, comunicación gráfica y gestión de la imagen. Cada área es un objeto 3D que gira, dibujado con puntos sobre negro y rodeado de un halo azul y rojo.">
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
 <canvas id="escena" aria-hidden="true"></canvas>
-<div id="etiquetas" aria-hidden="true"></div>
 <header>
-  <div><a href="#inicio"><h1 id="nombre"></h1></a><p id="presentacion"></p></div>
+  <a href="#inicio" id="nombre"></a>
   <nav aria-label="Secciones"><a href="#sobre-mi">Sobre mí</a><a href="#contacto">Contacto</a></nav>
 </header>
-<nav id="indice" aria-label="Proyectos"></nav>
-<div id="mandos"><span>Arrastra para girar</span><button type="button" id="pausa">Parar giro</button></div>
-<main id="ficha" tabindex="-1" hidden></main>
+<main id="pagina" tabindex="-1"></main>
 <div id="impreso" aria-hidden="true"></div>
 <script src="contenido.js"></script>
 <script src="lib/three-0.170.0.js"></script>
+<script src="modelos/pabellon.js"></script>
 <script src="modelos/nucleo-axis.js"></script>
+<script src="modelos/logo.js"></script>
+<script src="modelos/publicos.js"></script>
 <script src="escena.js"></script>
 <script src="portfolio.js"></script>
 </body>

@@ -1,1 +1,4 @@
-Pon aquí tus modelos .glb (Blender: Archivo > Exportar > glTF 2.0, formato glTF binario) y escribe su nombre en "modelo", en contenido.js
+Objetos 3D del portfolio.
+Los .js son los de Fase Beta, sacados de los archivos del proyecto.
+Para usar otro modelo, guarda aquí el .glb y escribe su nombre en contenido.js:  modelo: "lampara.glb"
+Con doble clic el navegador no deja leer los .glb: se ven al subir la carpeta a una web.

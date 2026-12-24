@@ -1,92 +1,72 @@
-/* Textos, fichas, navegación y PDF. La escena 3D está en escena.js. */
+/* Páginas, navegación y PDF. Los textos están en contenido.js y la escena 3D en escena.js. */
 {
-const P = PORTFOLIO, E = ESCENA, $ = i => document.getElementById(i);
+const P = PORTFOLIO, E = ESCENA, C = P.caso, $ = i => document.getElementById(i), N = P.proyectos.length;
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+const quieto = matchMedia("(prefers-reduced-motion:reduce)").matches;
 document.title = P.nombre === "Tu nombre" ? "Portfolio de prácticas" : "Portfolio de " + P.nombre;
 $("nombre").textContent = P.nombre;
-$("presentacion").textContent = P.presentacion;
-document.body.style.setProperty("--n", P.proyectos.length);
-$("indice").innerHTML = P.proyectos.map((p, i) => `<a href="#proyecto-${i + 1}">${esc(p.titulo)}</a>`).join("");
 
-/* ---------- Fichas ---------- */
-const filas = l => `<dl>${l.filter(f => f[1]).map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl>`;
+/* ---------- Plantillas ---------- */
+const parrafos = t => String(t || "").split("\n").filter(Boolean).map(x => `<p>${esc(x)}</p>`).join("");
+const filas = l => `<dl class="datos">${l.filter(f => f[1]).map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl>`;
+const foto = f => { const [a, t] = [].concat(f); return `<img src="img/${esc(encodeURIComponent(a))}" alt="${esc(t || "")}">`; };
 const web = (n, u) => u && `<a href="${esc(/^https?:\/\//.test(u) ? u : "https://" + u)}">${n}</a>`;
-const galeria = p => p.imagenes.length ? p.imagenes.map((f, i) => { const [a, t] = [].concat(f); return `<img src="img/${esc(encodeURIComponent(a))}" alt="${esc(t || `${p.titulo}, imagen ${i + 1}`)}">`; }).join("") : `<div class="hueco">Aquí van tus imágenes</div>`;
-const cuerpo = {
-  proyecto: (p, fotos = true) => `<h2>${esc(p.titulo)}</h2><p class="meta">${esc([p.tipo, p.ano, p.programas].filter(Boolean).join(" / "))}${p.listo ? "" : "<br><b>Por completar</b>"}</p>
-    ${filas([["Encargo", p.encargo], ["Proceso", p.proceso], ["Resultado", p.resultado]])}
-    ${fotos ? `<div class="fotos">${galeria(p)}</div>` : ""}`,
-  "sobre-mi": () => `<h2>Sobre mí</h2><p class="largo">${esc(P.sobreMi)}</p>${filas(P.datos)}`,
-  contacto: () => `<h2>Contacto</h2><p class="largo">Busco prácticas. Escríbeme y te cuento más de cualquier proyecto.</p><div class="enlaces">${[
-    P.email && `<a href="mailto:${esc(P.email)}">${esc(P.email)}</a>`,
-    P.telefono && `<a href="tel:${esc(P.telefono.replace(/\s/g, ""))}">${esc(P.telefono)}</a>`,
-    web("Behance", P.behance), web("Instagram", P.instagram), web("LinkedIn", P.linkedin)].filter(Boolean).join("")}</div>`
+const bloque = b => `<section class="bloque${b.grande ? " grande" : ""}${b.par ? " par" : ""}"><div class="pie"><h2>${esc(b.titulo)}</h2>${parrafos(b.texto)}</div><div class="fotos f${Math.min(b.imagenes.length, 4)}">${b.imagenes.map(foto).join("")}</div></section>`;
+const mandos = i => E ? `<div class="mandos">${E.despieza(i) !== null ? `<button type="button" id="despiece">Montar piezas</button>` : ""}<button type="button" id="pausa"></button></div>` : "";
+const paginas = {
+  inicio: () => `<section class="portada"><div class="titular"><h1>${esc(C.titulo)}</h1><p class="entrada">${esc(C.resumen)}</p></div>
+    <nav class="indice" aria-label="Áreas del proyecto">${P.proyectos.map((p, i) => `<a href="#area-${i + 1}" data-i="${i}"><b>${esc(p.titulo)}</b><span>${esc(p.asignatura)}</span></a>`).join("")}${E ? `<button type="button" id="pausa"></button>` : ""}</nav></section>
+    <section class="relato"><h2>${esc(C.lema)}</h2><div>${parrafos(C.texto)}</div></section>
+    <figure class="ancha">${foto(C.imagen)}</figure>
+    <section class="union"><h2>${esc(C.unionTitulo)}</h2><div>${P.proyectos.map((p, i) => `<a href="#area-${i + 1}"><b>${esc(p.titulo)}</b><p>${esc(p.union)}</p></a>`).join("")}</div></section>`,
+  area: i => { const p = P.proyectos[i], s = P.proyectos[(i + 1) % N]; return `<section class="portada"><div class="titular"><h1>${esc(p.titulo)}</h1><p class="meta">${esc(p.asignatura)}</p></div><div class="lado"><p class="entrada">${esc(p.entrada)}</p>${mandos(i)}</div></section>
+    ${filas(p.datos)}${p.bloques.map(bloque).join("")}
+    ${N > 1 ? `<a class="siguiente" href="#area-${(i + 1) % N + 1}"><span>Siguiente área</span><b>${esc(s.titulo)}</b><span>${esc(s.asignatura)}</span></a>` : ""}`; },
+  "sobre-mi": () => `<section class="portada suelta"><div class="titular"><h1>Sobre mí</h1></div><div class="lado"><p class="entrada">${esc(P.sobreMi)}</p>${filas(P.datos)}</div></section>`,
+  contacto: () => `<section class="portada suelta"><div class="titular"><h1>Contacto</h1></div><div class="lado"><p class="entrada">Busco prácticas. Escríbeme y te cuento más del proyecto.</p><div class="enlaces">${[
+    P.email && `<a href="mailto:${esc(P.email)}">${esc(P.email)}</a>`, P.telefono && `<a href="tel:${esc(P.telefono.replace(/\s/g, ""))}">${esc(P.telefono)}</a>`,
+    web("Behance", P.behance), web("Instagram", P.instagram), web("LinkedIn", P.linkedin)].filter(Boolean).join("")}</div></div></section>`
 };
-const lee = () => {
-  const h = location.hash.slice(1), i = +(h.match(/^proyecto-(\d+)$/) || [])[1] - 1;
-  return P.proyectos[i] ? { tipo: "proyecto", i } : h === "sobre-mi" || h === "contacto" ? { tipo: h } : { tipo: "inicio" };
+
+/* ---------- Navegación ---------- */
+const lee = () => { const h = location.hash.slice(1), i = +(h.match(/^(?:area|proyecto)-(\d+)$/) || [])[1] - 1; return P.proyectos[i] ? { tipo: "area", i } : h === "sobre-mi" || h === "contacto" ? { tipo: h } : { tipo: "inicio" }; };
+let vista = lee(), activo = 0, sobre = false, reloj = 0;
+const muestra = i => { activo = i; if (E) E.ver(i, vista.tipo === "area"); document.querySelectorAll(".indice a").forEach((a, k) => a.classList.toggle("activa", k === i)); };
+const coloca = () => { // sitio del halo según la página y el tamaño de la ventana
+  if (!E) return; const w = innerWidth, h = $("escena").clientHeight, est = w < 760;
+  if (est) E.zona([w / 2, h * (vista.tipo === "inicio" ? .33 : .36), Math.min(w * .37, h * .22)]);
+  else if (vista.tipo === "inicio" || vista.tipo === "area") E.zona([w * .5, h * .43, Math.min(h * .315, w * .235)]);
+  else E.zona([w * .27, h * .42, Math.min(h * .27, w * .17)]);
 };
-let vista = lee();
+const alza = () => { if (E) { const k = Math.max(0, 1 - scrollY / (innerHeight * .62)); E.luz(k, 1); } };
+const rotula = () => { const b = $("pausa"); if (b) b.textContent = E.parado() ? "Reanudar giro" : "Parar giro"; };
 const abre = foco => {
-  vista = lee();
-  const f = $("ficha"), abierta = vista.tipo !== "inicio", n = P.proyectos.length;
-  document.body.classList.toggle("abierta", abierta);
-  f.hidden = !abierta;
-  if (E && abierta) E.ir(vista);
-  if (abierta) {
-    f.innerHTML = cuerpo[vista.tipo](P.proyectos[vista.i]) + `<div class="pasos">${E && vista.tipo === "proyecto" && E.despieza(vista.i) !== null ? `<button type="button" id="despiece">Montar piezas</button>` : ""}${vista.tipo === "proyecto" && n > 1 ? `<a href="#proyecto-${(vista.i + 1) % n + 1}">Siguiente proyecto</a>` : ""}<a href="#inicio">Volver a la vista general</a></div>`;
-    const b = $("despiece");
-    if (b) { f.querySelector("h2").nextElementSibling.after(b.parentNode.removeChild(b)); b.addEventListener("click", () => { b.textContent = E.despieza(vista.i, !E.despieza(vista.i)) ? "Montar piezas" : "Separar piezas"; }); }
-    f.scrollTop = 0; f.classList.remove("entra"); void f.offsetWidth; f.classList.add("entra");
-    if (foco) f.focus({ preventScroll: true });
-  }
-  document.querySelectorAll("header nav a,#indice a").forEach(a => a.hash === location.hash ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
-  if (E && !abierta) E.ir(vista);
+  vista = lee(); const m = $("pagina"); m.innerHTML = paginas[vista.tipo](vista.i); m.className = vista.tipo;
+  document.documentElement.style.scrollBehavior = "auto"; scrollTo(0, 0);
+  document.querySelectorAll("header nav a").forEach(a => a.hash === location.hash ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  coloca(); alza(); muestra(vista.tipo === "area" ? vista.i : activo); sobre = false; reloj = 0;
+  document.querySelectorAll(".indice a").forEach((a, i) => { const e = () => { sobre = true; muestra(i); }, s = () => { sobre = false; reloj = 0; }; a.addEventListener("pointerenter", e); a.addEventListener("focus", e); a.addEventListener("pointerleave", s); a.addEventListener("blur", s); });
+  if (E) { rotula(); $("pausa")?.addEventListener("click", () => { E.pausa(!E.parado()); rotula(); });
+    $("despiece")?.addEventListener("click", e => { e.currentTarget.textContent = E.despieza(vista.i, !E.despieza(vista.i)) ? "Montar piezas" : "Separar piezas"; }); }
+  if (foco) m.focus({ preventScroll: true });
 };
-addEventListener("hashchange", () => abre(true));
-addEventListener("keydown", e => {
-  if (e.altKey || e.ctrlKey || e.metaKey) return;
+addEventListener("hashchange", () => abre(true)); addEventListener("scroll", alza, { passive: true }); addEventListener("resize", () => { coloca(); alza(); });
+addEventListener("keydown", e => { if (e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.key === "Escape" && vista.tipo !== "inicio") location.hash = "inicio";
-  const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key], n = P.proyectos.length;
-  if (!d || !n) return;
-  if (vista.tipo === "proyecto") location.hash = "proyecto-" + ((vista.i + d + n) % n + 1); else if (E) E.gira(d * .05);
-});
-
-/* ---------- Escena ---------- */
-if (E) {
-  const enlaces = [...$("indice").children];
-  $("etiquetas").innerHTML = P.proyectos.map(p => `<button type="button" tabindex="-1">${esc(p.titulo)}</button>`).join("");
-  const eti = [...$("etiquetas").children];
-  const va = i => { location.hash = "proyecto-" + (i + 1); };
-  E.alElegir(va);
-  [enlaces, eti].forEach(l => l.forEach((a, i) => { a.addEventListener("pointerenter", () => vista.tipo === "inicio" && E.resalta(i)); a.addEventListener("pointerleave", () => E.resalta(-1)); }));
-  eti.forEach((b, i) => b.addEventListener("click", () => va(i)));
-  E.alPintar(() => {
-    const s = E.senalado();
-    enlaces.forEach((a, i) => a.classList.toggle("cerca", i === s));
-    if (vista.tipo === "inicio") eti.forEach((b, i) => { const [x, y] = E.ancla(i), alto = 34 + i % 3 * 34; b.style.setProperty("--h", alto + "px"); b.style.transform = `translate(${(x * innerWidth).toFixed(1)}px,${(y * innerHeight - alto - 30).toFixed(1)}px)`; });
-  });
-  const rotula = () => { $("pausa").textContent = E.parado() ? "Reanudar giro" : "Parar giro"; };
-  $("pausa").addEventListener("click", () => { E.pausa(!E.parado()); rotula(); });
-  rotula();
-} else $("mandos").hidden = true;
+  const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d && vista.tipo === "area") location.hash = "area-" + ((vista.i + d + N) % N + 1); });
+if (E && N > 1) setInterval(() => { // en la portada los objetos se turnan
+  if (vista.tipo !== "inicio" || sobre || E.parado() || E.tocando() || document.hidden || scrollY > 200) return; if (++reloj >= 7) { reloj = 0; muestra((activo + 1) % N); } }, 1000);
 abre(false);
+if (!E) document.body.classList.add("sin3d");
+addEventListener("load", () => setTimeout(() => P.proyectos.forEach(p => p.bloques.forEach(b => b.imagenes.forEach(f => { new Image().src = "img/" + encodeURIComponent([].concat(f)[0]); }))), 2500)); // listas para navegar y para el PDF
 
-/* ---------- PDF: se compone al imprimir ---------- */
-const lamina = (v, html, clase = "") => {
-  const h = document.createElement("section"); h.className = "hoja " + clase; h.innerHTML = `<div>${html}</div>`;
-  if (E && v) h.prepend(E.cuadro(v, 1684, 1188));
-  $("impreso").append(h);
-};
+/* ---------- PDF: láminas A4 apaisadas ---------- */
+const lamina = (html, clase = "", v) => { const h = document.createElement("section"); h.className = "hoja " + clase; h.innerHTML = html; if (E && v !== undefined) h.prepend(E.cuadro(v, 1684, 1188, [842, 470, 300], clase !== "p0")); $("impreso").append(h); };
 addEventListener("beforeprint", () => {
   $("impreso").textContent = "";
-  lamina({ tipo: "inicio" }, `<h2>${esc(P.nombre)}</h2><p class="largo">${esc(P.presentacion)}</p>`, "portada");
-  P.proyectos.forEach((p, i) => {
-    lamina({ tipo: "proyecto", i }, cuerpo.proyecto(p, false));
-    for (let k = 0; k < p.imagenes.length; k += 6) lamina(null, `<div class="fotos">${galeria({ ...p, imagenes: p.imagenes.slice(k, k + 6) })}</div>`, "imagenes");
-  });
-  lamina({ tipo: "sobre-mi" }, cuerpo["sobre-mi"]());
-  lamina({ tipo: "contacto" }, cuerpo.contacto());
+  lamina(`<div class="titular"><h1>${esc(C.titulo)}</h1><p>${esc(P.nombre)}</p></div><p class="entrada">${esc(C.resumen)}</p>`, "p0", 0);
+  P.proyectos.forEach((p, i) => { lamina(`<div class="titular"><h1>${esc(p.titulo)}</h1><p>${esc(p.asignatura)}</p></div><p class="entrada">${esc(p.entrada)}</p>`, "p1", i); p.bloques.forEach(b => lamina(bloque(b))); });
+  lamina(paginas["sobre-mi"]()); lamina(paginas.contacto());
 });
 addEventListener("afterprint", () => { $("impreso").textContent = ""; });
 }
