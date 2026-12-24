@@ -40,6 +40,10 @@ const coloca = () => { // sitio del halo según la página y el tamaño de la ve
 };
 const alza = () => { if (E) { const k = Math.max(0, 1 - scrollY / (innerHeight * .62)); E.luz(k, 1); } };
 const rotula = () => { const b = $("pausa"); if (b) b.textContent = E.parado() ? "Reanudar giro" : "Parar giro"; };
+const descifra = h => { // el titular aparece cifrado y se resuelve letra a letra
+  if (quieto || !h) return; const t = h.textContent, l = [...t]; let n = 0; h.setAttribute("aria-label", t);
+  const id = setInterval(() => { if (!h.isConnected) return clearInterval(id); n++; h.textContent = l.map((c, i) => { const f = 5 + i * 1.4 - n; return c === " " || f <= 0 ? c : String.fromCharCode(97 + (c.charCodeAt(0) + Math.ceil(f) * 7) % 26); }).join(""); if (n > 6 + l.length * 1.4) { clearInterval(id); h.textContent = t; h.removeAttribute("aria-label"); } }, 45);
+};
 const abre = foco => {
   vista = lee(); const m = $("pagina"); m.innerHTML = paginas[vista.tipo](vista.i); m.className = vista.tipo;
   document.documentElement.style.scrollBehavior = "auto"; scrollTo(0, 0);
@@ -48,7 +52,7 @@ const abre = foco => {
   document.querySelectorAll(".indice a").forEach((a, i) => { const e = () => { sobre = true; muestra(i); }, s = () => { sobre = false; reloj = 0; }; a.addEventListener("pointerenter", e); a.addEventListener("focus", e); a.addEventListener("pointerleave", s); a.addEventListener("blur", s); });
   if (E) { rotula(); $("pausa")?.addEventListener("click", () => { E.pausa(!E.parado()); rotula(); });
     $("despiece")?.addEventListener("click", e => { e.currentTarget.textContent = E.despieza(vista.i, !E.despieza(vista.i)) ? "Montar piezas" : "Separar piezas"; }); }
-  if (foco) m.focus({ preventScroll: true });
+  descifra(m.querySelector("h1")); if (foco) m.focus({ preventScroll: true });
 };
 addEventListener("hashchange", () => abre(true)); addEventListener("scroll", alza, { passive: true }); addEventListener("resize", () => { coloca(); alza(); });
 addEventListener("keydown", e => { if (e.altKey || e.ctrlKey || e.metaKey) return;

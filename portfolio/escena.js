@@ -7,8 +7,10 @@ try { ren = new THREE.WebGLRenderer({ canvas: cv, antialias: false }); } catch {
 THREE.ColorManagement.enabled = false; ren.outputColorSpace = THREE.LinearSRGBColorSpace; ren.autoClear = false;
 const TAU = Math.PI * 2, F = 5, quieto = matchMedia("(prefers-reduced-motion:reduce)").matches;
 const suave = t => t * t * (3 - 2 * t), tope = t => Math.max(0, Math.min(1, t));
-// Cómo se presenta cada modelo: inclinación, ángulo de partida, tamaño y si oscila en vez de dar la vuelta
-const POSE = { logo: { tilt: .1, vaiven: 1, r: 74 }, publicos: { tilt: .62, r: 76, R: 84 }, pabellon: { tilt: .3, ini: .05, r: 78, R: 108 }, "nucleo-axis": { tilt: .3, r: 74, R: 98 } };
+// Cómo se presenta cada modelo: inclinación, ángulo de partida, tamaño y si oscila en vez de dar la vuelta.
+// "halo" es la forma de la luz [lados, giro, cuánto polígono, cuánto lóbulo, calor] y sale de la geometría de cada área:
+// octógono del pabellón, cinco lóbulos por los cinco módulos, rombo a 45 grados del logotipo y círculo del mapa de públicos
+const POSE = { logo: { halo: [4, 0, .62, 0, 0], tilt: .1, vaiven: 1, r: 74 }, publicos: { halo: [5, 0, 0, 0, 1], tilt: .62, r: 76, R: 84 }, pabellon: { halo: [8, .3927, .9, 0, 0], tilt: .3, ini: .05, r: 78, R: 108 }, "nucleo-axis": { halo: [5, .3142, 0, .085, 1], tilt: .3, r: 74, R: 98 } };
 
 /* ---------- Objetos ---------- */
 const material = (tipo, u) => new THREE.ShaderMaterial({
@@ -56,23 +58,24 @@ const cosas = PORTFOLIO.proyectos.map(p => { const c = { pose: POSE[p.modelo] ||
 /* ---------- Trama de puntos y halo ---------- */
 const lienzo = new THREE.WebGLRenderTarget(2, 2, { magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter }), orto = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), trian = new THREE.BufferGeometry();
 trian.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
-const U = { s: { value: lienzo.texture }, celda: { value: 5 }, rej: { value: new V2() }, cen: { value: new V2() }, R: { value: 200 }, t: { value: 0 }, dis: { value: 0 }, fuerza: { value: 1 }, halo: { value: 1 }, raton: { value: new V2(-999, -999) } };
+const U = { s: { value: lienzo.texture }, celda: { value: 5 }, rej: { value: new V2() }, cen: { value: new V2() }, R: { value: 200 }, t: { value: 0 }, dis: { value: 0 }, fuerza: { value: 1 }, halo: { value: 1 }, lados: { value: new V2(8, .3927) }, bulto: { value: new V2(1, 0) }, calor: { value: 0 }, raton: { value: new V2(-999, -999) } };
 const filtro = new THREE.Mesh(trian, new THREE.ShaderMaterial({ uniforms: U, depthTest: false, depthWrite: false, vertexShader: `void main(){gl_Position=vec4(position.xy,0.,1.);}`, fragmentShader: `
-uniform sampler2D s;uniform float celda,R,t,dis,fuerza,halo;uniform vec2 rej,cen,raton;
+uniform sampler2D s;uniform float celda,R,t,dis,fuerza,halo;uniform vec2 rej,cen,raton;uniform vec2 lados,bulto;uniform float calor;
 float az(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float b2(vec2 a){a=floor(a);return fract(a.x*.5+a.y*a.y*.75);}
 float bay(vec2 a){return b2(a*.25)*.0625+b2(a*.5)*.25+b2(a);}
 void main(){vec2 f=gl_FragCoord.xy,p=(f-cen)/R;float a=atan(p.y,p.x),r=length(p);
   // halo: masa de luz irregular. Arriba es un filo; abajo se llena de azul y blanco, y el borde se abre en rojo
-  float e=1.+.05*sin(a*2.+.6+t*.3)+.03*sin(a*3.-t*.23+1.)+.012*sin(a*5.+t*.4),d=r-e,g=.5+.5*sin(a-2.1+t*.08),an=mix(.5,1.25,g),abajo=smoothstep(.55,-1.,p.y/e+.13*sin(p.x*2.3+.8+t*.25));
+  float pa=6.28318/lados.x,po=cos(pa*.5)/cos(mod(a+lados.y+6.28318,pa)-pa*.5);
+  float e=mix(1.,po*1.07,bulto.x)+bulto.y*cos(a*5.-1.5708+t*.1)+(.04*sin(a*2.+.6+t*.45)+.026*sin(a*3.-t*.35+1.)+.01*sin(a*5.+t*.5))*(1.-bulto.x*.55),d=r-e,g=.5+.5*sin(a-2.1+t*.08),an=mix(.5,1.25,g),abajo=smoothstep(.55,-1.,p.y/e+.13*sin(p.x*2.3+.8+t*.25));
   float den=smoothstep(.03,-.05,d);
-  vec3 h=mix(vec3(.015,.012,.12),mix(vec3(.17,.16,.95),vec3(.86,.93,1.),smoothstep(.62,1.05,abajo)),abajo*abajo)*den*(.25+.75*smoothstep(.0,.9,abajo));
+  vec3 h=mix(vec3(.015,.012,.12),mix(mix(vec3(.17,.16,.95),vec3(.92,.10,.03),calor),mix(vec3(.86,.93,1.),vec3(1.,.72,.42),calor),smoothstep(.62,1.05,abajo)),abajo*abajo)*den*(.25+.75*smoothstep(.0,.9,abajo));
   h*=1.-.55*smoothstep(-.16,-.02,d)*smoothstep(.2,.9,abajo);
-  h+=vec3(.36,.35,1.)*exp(-pow((d-.02)/(.075*an),2.))*(.45+.5*g);
-  h+=vec3(.20,.17,.95)*exp(-pow((d-.10*an)/(.12*an),2.))*.75;
-  h+=vec3(1.,.21,.07)*exp(-pow((d-.21*an)/(.125*an),2.))*(.25+.75*g)*.9;
-  h+=vec3(1.,.19,.08)*exp(-pow((d+.02)/.02,2.))*(1.-g)*.95;
-  h+=vec3(.30,.05,.10)*exp(-max(d,0.)*5.)*step(0.,d)*.35;
+  h+=mix(vec3(.36,.35,1.),vec3(1.,.42,.26),calor)*exp(-pow((d-.02)/(.075*an),2.))*(.45+.5*g);
+  h+=mix(vec3(.20,.17,.95),vec3(.95,.13,.06),calor)*exp(-pow((d-.10*an)/(.12*an),2.))*.75;
+  h+=mix(vec3(1.,.21,.07),vec3(.22,.18,1.),calor)*exp(-pow((d-.21*an)/(.125*an),2.))*(.25+.75*g)*.9;
+  h+=mix(vec3(1.,.19,.08),vec3(.55,.6,1.),calor)*exp(-pow((d+.02)/.02,2.))*(1.-g)*.95;
+  h+=mix(vec3(.30,.05,.10),vec3(.10,.06,.34),calor)*exp(-max(d,0.)*5.)*step(0.,d)*.35;
   h*=halo;
   // trama: cada celda es un cuadrado que se enciende según la luz del objeto
   vec2 c=floor(f/celda),q=mod(f,celda);float z=az(c);
@@ -87,6 +90,7 @@ void main(){vec2 f=gl_FragCoord.xy,p=(f-cen)/R;float a=atan(p.y,p.x),r=length(p)
 /* ---------- Estado, cámara y pintado ---------- */
 const ojo = new THREE.PerspectiveCamera(2 * Math.atan(1 / F) * 180 / Math.PI, 1, 100, 3000);
 let W = 2, H = 2, dpr = 1, ve = 0, va = 0, dis = quieto ? 0 : 1, giro = .5, alza = 0, t = 0, parado = quieto, fuerza = 1, zona = null, area = false;
+let luz = null; const formaDe = i => cosas[i]?.pose.halo || [8, 0, 0, 0, 0];
 let aro = null; // centro y radio del halo, en píxeles CSS; "zona" lo fija portfolio.js
 const mide = (A, Z, D) => { W = A; H = Z; dpr = D; ren.setPixelRatio(D); ren.setSize(A, Z, false); const c = Math.round((A < 700 ? 3 : 3.8) * D); U.celda.value = c; const x = Math.ceil(A * D / c), y = Math.ceil(Z * D / c); U.rej.value.set(x, y); lienzo.setSize(x * 2, y * 2); };
 const pinta = () => {
@@ -94,11 +98,11 @@ const pinta = () => {
   cosas.forEach((q, i) => { if (q.o) q.o.g.visible = i === ve; });
   if (c.o) { c.o.u.abre.value = suave(c.a); const f = t / 2.6, e = Math.floor(f); c.o.u.vuelta.value = (e + suave(Math.min(1, (f - e) * 3.2))) * TAU / 5;
     c.o.g.rotation.y = c.pose.vaiven ? Math.sin(giro * 1.4 - .7) * .62 : giro + (c.pose.ini || 0); }
-  const R = c.pose.r + ((c.pose.R || c.pose.r) - c.pose.r) * suave(c.a), T = Math.max(-1.2, Math.min(1.45, c.pose.tilt + alza)), d = F * R * H / (2 * r * .94);
+  const R = c.pose.r + ((c.pose.R || c.pose.r) - c.pose.r) * suave(c.a), T = Math.max(-1.2, Math.min(1.45, c.pose.tilt + alza)), d = F * R * H / (2 * r * .94) * (1 + .45 * dis);
   ojo.position.set(0, Math.sin(T) * d, Math.cos(T) * d); ojo.lookAt(0, 0, 0); ojo.aspect = W / H; ojo.near = Math.max(1, d - 400); ojo.far = d + 400; ojo.updateProjectionMatrix();
   ojo.projectionMatrix.elements[8] = 1 - 2 * x / W; ojo.projectionMatrix.elements[9] = 2 * y / H - 1; ojo.projectionMatrixInverse.copy(ojo.projectionMatrix).invert();
   ren.setRenderTarget(lienzo); ren.setClearColor(0, 0); ren.clear(); ren.render(mundo, ojo);
-  U.cen.value.set(x * dpr, (H - y) * dpr); U.R.value = r * dpr; U.t.value = t; U.dis.value = dis; U.fuerza.value = fuerza;
+  U.cen.value.set(x * dpr, (H - y) * dpr); U.R.value = r * dpr; U.t.value = t; U.lados.value.set(luz[0], luz[1]); U.bulto.value.set(luz[2], luz[3]); U.calor.value = luz[4]; U.dis.value = dis; U.fuerza.value = fuerza;
   ren.setRenderTarget(null); ren.render(pantalla, orto);
 };
 const paso = (() => { let u = 0; return m => {
@@ -108,6 +112,8 @@ const paso = (() => { let u = 0; return m => {
   if (tira === null) { giro += inercia; inercia *= .93; }
   if (ve !== va) { dis = quieto ? 1 : dis + d * 2.6; if (dis >= 1) { dis = 1; ve = va; cosas[ve].a = 0; if (!cosas[ve].pose.vaiven) giro = .5; else giro = .5; alza = 0; } } else dis = quieto ? 0 : Math.max(0, dis - d * 1.5);
   const c = cosas[ve]; if (c) { const q = area && ve === va ? c.abre : 0; c.a = quieto ? q : c.a + Math.max(-d * .9, Math.min(d * .9, q - c.a)) * (dis > .2 ? 0 : 1); }
+  const Q = formaDe(va), kl = quieto ? 1 : 1 - Math.exp(-d * 3.2); // la luz se deforma de un área a otra; el número de lados cambia cuando casi es un círculo
+  if (!luz) luz = [...Q]; else { const otra = luz[0] !== Q[0]; if (otra && (quieto || Math.abs(luz[2]) < .06)) { luz[0] = Q[0]; luz[1] = Q[1]; } luz[2] += ((luz[0] !== Q[0] ? 0 : Q[2]) - luz[2]) * kl * (luz[0] !== Q[0] ? 2 : 1); luz[3] += (Q[3] - luz[3]) * kl; luz[4] += (Q[4] - luz[4]) * kl; if (quieto) luz = [...Q]; }
   const k = quieto || !aro ? 1 : 1 - Math.exp(-d * 5); aro = aro ? aro.map((v, i) => v + (zona[i] - v) * k) : [...zona];
   pinta();
 }; })();
@@ -129,7 +135,7 @@ return {
   gira: d => { inercia = d; },
   despieza: (i, v) => { const c = cosas[i]; if (!c.o?.despiece) return null; if (v !== undefined) c.abre = +v; return !!c.abre; },
   // Imagen fija de un objeto, para el PDF
-  cuadro: (i, A, Z, z, abierto) => { const g = [aro, ve, giro, dis, fuerza, alza, cosas[i].a, U.halo.value]; aro = z; ve = i; giro = .5; dis = 0; fuerza = 1; alza = 0; U.halo.value = 1; cosas[i].a = abierto ? 1 : 0; mide(A, Z, 1); pinta();
-    const o = document.createElement("canvas"); o.width = A; o.height = Z; o.getContext("2d").drawImage(cv, 0, 0); [aro, ve, giro, dis, fuerza, alza, cosas[i].a, U.halo.value] = g; encaja(); return o; }
+  cuadro: (i, A, Z, z, abierto) => { const g = [aro, ve, giro, dis, fuerza, alza, cosas[i].a, U.halo.value], lu = luz; luz = formaDe(i); aro = z; ve = i; giro = .5; dis = 0; fuerza = 1; alza = 0; U.halo.value = 1; cosas[i].a = abierto ? 1 : 0; mide(A, Z, 1); pinta();
+    const o = document.createElement("canvas"); o.width = A; o.height = Z; o.getContext("2d").drawImage(cv, 0, 0); [aro, ve, giro, dis, fuerza, alza, cosas[i].a, U.halo.value] = g; luz = lu; encaja(); return o; }
 };
 })();
