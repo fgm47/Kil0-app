@@ -4,6 +4,7 @@
    - Escribe siempre entre las comillas "…".
    - Las imágenes van en la carpeta img/. Escribe sus nombres en "imagenes",
      separados por comas:  imagenes: ["cartel.jpg", "manual.jpg"]
+     Si quieres describirlas: ["cartel.jpg", "Cartel en la calle"]
    - Para quitar un proyecto, borra su bloque entero { … }.
      Para añadir uno, copia y pega un bloque: aparecerá girando con los demás.
    - "forma" es el volumen 3D del proyecto:
@@ -20,6 +21,25 @@ const PORTFOLIO = {
   presentacion: "Estudio Diseño Integral y Gestión de la Imagen y busco prácticas.",
 
   proyectos: [
+    {
+      titulo: "Núcleo Axis",
+      tipo: "Diseño de objeto",
+      ano: "2025-26",
+      programas: "Blender, AutoCAD",
+      forma: "nube",
+      modelo: "nucleo-axis",
+      encargo: "Proyecto académico para Fase Beta, una red de refugios en estaciones del CRTM. En Aranjuez la espera se vive como tiempo perdido: había que convertirla en algo activo, sin instrucciones.",
+      proceso: "Del estudio de la estación y sus usuarios a bocetos, maquetas y modelo 3D. La forma poliédrica se agarra con una o dos manos y separa lo que gira de lo que se encaja.",
+      resultado: "Un objeto de mano de 130 mm que activa los puzzles del refugio. Una rueda de aluminio con cinco posiciones elige qué parte del espacio responde, y cinco ranuras admiten módulos: láser, espejo, color, ultravioleta y nivel.",
+      imagenes: [
+        ["nucleo-axis-render.jpg", "Render del Núcleo Axis montado, con sus módulos encajados"],
+        ["nucleo-axis-despiece.jpg", "Axonométrica con las piezas separadas: tapa, rueda, eje y base"],
+        ["nucleo-axis-planos.jpg", "Planta, alzado, perfil y sección acotados"],
+        ["nucleo-axis-modulos.jpg", "Los cinco módulos intercambiables en fila"],
+        ["nucleo-axis-luz.jpg", "Los módulos encendidos a oscuras"]
+      ],
+      listo: true
+    },
     {
       titulo: "Identidad gráfica",
       tipo: "Marca y editorial",
@@ -44,19 +64,6 @@ const PORTFOLIO = {
       encargo: "¿Qué espacio era, de cuántos metros y para qué uso?",
       proceso: "¿Cómo pasaste del plano al modelo 3D? ¿Qué cambió por el camino?",
       resultado: "¿Qué entregaste? Por ejemplo: planos acotados y renders.",
-      imagenes: [],
-      listo: false
-    },
-    {
-      titulo: "Objeto interactivo",
-      tipo: "Prototipo",
-      ano: "",
-      programas: "Arduino",
-      forma: "sensores",
-      modelo: "",
-      encargo: "¿Qué tenía que hacer el objeto y quién lo iba a usar?",
-      proceso: "¿Qué sensores y actuadores usaste? ¿Qué falló la primera vez?",
-      resultado: "¿Funciona? Cuenta qué hace cuando alguien lo usa.",
       imagenes: [],
       listo: false
     }

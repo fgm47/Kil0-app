@@ -11,10 +11,11 @@ $("indice").innerHTML = P.proyectos.map((p, i) => `<a href="#proyecto-${i + 1}">
 /* ---------- Fichas ---------- */
 const filas = l => `<dl>${l.filter(f => f[1]).map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl>`;
 const web = (n, u) => u && `<a href="${esc(/^https?:\/\//.test(u) ? u : "https://" + u)}">${n}</a>`;
+const galeria = p => p.imagenes.length ? p.imagenes.map((f, i) => { const [a, t] = [].concat(f); return `<img src="img/${esc(encodeURIComponent(a))}" alt="${esc(t || `${p.titulo}, imagen ${i + 1}`)}">`; }).join("") : `<div class="hueco">Aquí van tus imágenes</div>`;
 const cuerpo = {
-  proyecto: p => `<h2>${esc(p.titulo)}</h2><p class="meta">${esc([p.tipo, p.ano, p.programas].filter(Boolean).join(" / "))}${p.listo ? "" : "<br><b>Por completar</b>"}</p>
+  proyecto: (p, fotos = true) => `<h2>${esc(p.titulo)}</h2><p class="meta">${esc([p.tipo, p.ano, p.programas].filter(Boolean).join(" / "))}${p.listo ? "" : "<br><b>Por completar</b>"}</p>
     ${filas([["Encargo", p.encargo], ["Proceso", p.proceso], ["Resultado", p.resultado]])}
-    <div class="fotos">${p.imagenes.length ? p.imagenes.map((f, i) => `<img src="img/${esc(encodeURIComponent(f))}" alt="${esc(p.titulo)}, imagen ${i + 1}">`).join("") : `<div class="hueco">Aquí van tus imágenes</div>`}</div>`,
+    ${fotos ? `<div class="fotos">${galeria(p)}</div>` : ""}`,
   "sobre-mi": () => `<h2>Sobre mí</h2><p class="largo">${esc(P.sobreMi)}</p>${filas(P.datos)}`,
   contacto: () => `<h2>Contacto</h2><p class="largo">Busco prácticas. Escríbeme y te cuento más de cualquier proyecto.</p><div class="enlaces">${[
     P.email && `<a href="mailto:${esc(P.email)}">${esc(P.email)}</a>`,
@@ -31,13 +32,16 @@ const abre = foco => {
   const f = $("ficha"), abierta = vista.tipo !== "inicio", n = P.proyectos.length;
   document.body.classList.toggle("abierta", abierta);
   f.hidden = !abierta;
+  if (E && abierta) E.ir(vista);
   if (abierta) {
-    f.innerHTML = cuerpo[vista.tipo](P.proyectos[vista.i]) + `<div class="pasos">${vista.tipo === "proyecto" && n > 1 ? `<a href="#proyecto-${(vista.i + 1) % n + 1}">Siguiente proyecto</a>` : ""}<a href="#inicio">Volver a la vista general</a></div>`;
+    f.innerHTML = cuerpo[vista.tipo](P.proyectos[vista.i]) + `<div class="pasos">${E && vista.tipo === "proyecto" && E.despieza(vista.i) !== null ? `<button type="button" id="despiece">Montar piezas</button>` : ""}${vista.tipo === "proyecto" && n > 1 ? `<a href="#proyecto-${(vista.i + 1) % n + 1}">Siguiente proyecto</a>` : ""}<a href="#inicio">Volver a la vista general</a></div>`;
+    const b = $("despiece");
+    if (b) { f.querySelector("h2").nextElementSibling.after(b.parentNode.removeChild(b)); b.addEventListener("click", () => { b.textContent = E.despieza(vista.i, !E.despieza(vista.i)) ? "Montar piezas" : "Separar piezas"; }); }
     f.scrollTop = 0; f.classList.remove("entra"); void f.offsetWidth; f.classList.add("entra");
     if (foco) f.focus({ preventScroll: true });
   }
   document.querySelectorAll("header nav a,#indice a").forEach(a => a.hash === location.hash ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
-  if (E) E.ir(vista);
+  if (E && !abierta) E.ir(vista);
 };
 addEventListener("hashchange", () => abre(true));
 addEventListener("keydown", e => {
@@ -71,13 +75,16 @@ abre(false);
 /* ---------- PDF: se compone al imprimir ---------- */
 const lamina = (v, html, clase = "") => {
   const h = document.createElement("section"); h.className = "hoja " + clase; h.innerHTML = `<div>${html}</div>`;
-  if (E) h.prepend(E.cuadro(v, 1684, 1188));
+  if (E && v) h.prepend(E.cuadro(v, 1684, 1188));
   $("impreso").append(h);
 };
 addEventListener("beforeprint", () => {
   $("impreso").textContent = "";
   lamina({ tipo: "inicio" }, `<h2>${esc(P.nombre)}</h2><p class="largo">${esc(P.presentacion)}</p>`, "portada");
-  P.proyectos.forEach((p, i) => lamina({ tipo: "proyecto", i }, cuerpo.proyecto(p)));
+  P.proyectos.forEach((p, i) => {
+    lamina({ tipo: "proyecto", i }, cuerpo.proyecto(p, false));
+    for (let k = 0; k < p.imagenes.length; k += 6) lamina(null, `<div class="fotos">${galeria({ ...p, imagenes: p.imagenes.slice(k, k + 6) })}</div>`, "imagenes");
+  });
   lamina({ tipo: "sobre-mi" }, cuerpo["sobre-mi"]());
   lamina({ tipo: "contacto" }, cuerpo.contacto());
 });
