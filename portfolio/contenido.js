@@ -13,7 +13,8 @@
    - "bloques" son un título, un texto y de 1 a 4 imágenes.
      Con  grande: true  las imágenes ocupan todo el ancho.
      Con  par: true  dos imágenes van una al lado de la otra.
-   - "modelo" es el objeto 3D del apartado. Puedes poner un .glb tuyo que esté en la
+   - "modelo" es el objeto 3D del apartado o del proyecto (si un proyecto no tiene,
+     sale el de su apartado). Puedes poner un .glb tuyo que esté en la
      carpeta modelos/. Ejemplo:  modelo: "lampara.glb"
 
    El email, el teléfono, la formación y la experiencia están en datos-personales.js
@@ -25,12 +26,13 @@ const PORTFOLIO = {
   areas: [
     {
       id: "espacios",
-      titulo: "Diseño de Espacios",
+      titulo: "Interiorismo y espacios",
       texto: "Lugares pensados desde quien los usa: del análisis del sitio al detalle constructivo.",
-      modelo: "pabellon",
+      modelo: "interior",
       proyectos: [
         {
           id: "pabellon",
+          modelo: "pabellon",
           faseBeta: true,
           portada: "espacio-exterior.jpg",
           titulo: "Pabellón",
@@ -50,12 +52,13 @@ const PORTFOLIO = {
     },
     {
       id: "objeto",
-      titulo: "Diseño de Objeto",
+      titulo: "Diseño de producto",
       texto: "Objetos que se entienden al cogerlos: boceto, maqueta, plano y modelo 3D.",
-      modelo: "nucleo-axis",
+      modelo: "cafetera",
       proyectos: [
         {
           id: "nucleo-axis",
+          modelo: "nucleo-axis",
           faseBeta: true,
           portada: "nucleo-axis-render.jpg",
           titulo: "Núcleo Axis",
@@ -73,12 +76,13 @@ const PORTFOLIO = {
     },
     {
       id: "grafica",
-      titulo: "Comunicación Gráfica",
+      titulo: "Branding y diseño gráfico",
       texto: "Marca, señalética, editorial y artes finales.",
-      modelo: "logo",
+      modelo: "letras",
       proyectos: [
         {
           id: "identidad",
+          modelo: "logo",
           faseBeta: true,
           portada: "grafica-senal.jpg",
           titulo: "Identidad",
@@ -98,12 +102,13 @@ const PORTFOLIO = {
     },
     {
       id: "gestion",
-      titulo: "Gestión de la Imagen",
+      titulo: "Estrategia y comunicación",
       texto: "Investigación, públicos, campaña y medición de resultados.",
-      modelo: "publicos",
+      modelo: "megafono",
       proyectos: [
         {
           id: "campana",
+          modelo: "publicos",
           faseBeta: true,
           portada: "gestion-publicos.jpg",
           titulo: "Campaña",

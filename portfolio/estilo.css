@@ -2,7 +2,7 @@
 @font-face{font-family:Departure;src:url(fuentes/departure-mono.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Norn;src:url(fuentes/norn-mono.woff2) format("woff2");font-weight:400 900;font-display:swap}
 @font-face{font-family:Host;src:url(fuentes/host-grotesk.woff2) format("woff2");font-weight:300 800;font-display:swap}
-:root{color-scheme:dark;--texto:#eef1ff;--tenue:#9396b8;--rojo:#ff4c2e;--m:clamp(20px,3.4vw,56px);--aire:clamp(96px,17vh,200px);--norn:Norn,Departure,"Courier New",monospace}
+:root{color-scheme:dark;--texto:#eef1ff;--tenue:#b3b6d2;--rojo:#ff4c2e;--m:clamp(20px,3.4vw,56px);--aire:clamp(96px,17vh,200px);--norn:Norn,Departure,"Courier New",monospace}
 *{box-sizing:border-box;min-width:0}
 html{background:#000}
 body{margin:0;color:var(--texto);font:400 17px/1.6 Host,"Helvetica Neue",Arial,sans-serif;overflow-x:hidden}
@@ -21,7 +21,8 @@ header{position:absolute;top:0;left:0;right:0;z-index:2;display:flex;justify-con
 header a{pointer-events:auto;display:inline-flex;align-items:center;min-height:44px}
 #nombre{font-size:19px;letter-spacing:-.03em}
 header nav{display:flex;gap:32px}
-a:hover,button:hover,[aria-current]{color:var(--rojo)}
+a:hover,button:hover{color:#ff8a66}
+[aria-current]{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.45em}
 #pagina{position:relative;z-index:1;pointer-events:none;padding:0 var(--m) var(--aire)}
 #pagina :is(a,button,.relato,.ancha,.union,.datos,.bloque){pointer-events:auto}
 .entrada{font-size:clamp(17px,1.35vw,20px);line-height:1.5;max-width:36ch;text-wrap:pretty}
@@ -30,7 +31,7 @@ a:hover,button:hover,[aria-current]{color:var(--rojo)}
 /* Portada: el objeto en el centro, el texto en las esquinas */
 .portada{min-height:100vh;min-height:100svh;display:grid;grid-template-columns:1fr 1fr;align-items:end;gap:40px;padding:120px 0 var(--m)}
 .portada .titular .entrada{margin-top:22px;color:var(--tenue)}
-.indice{justify-self:end;display:grid;width:min(100%,280px)}
+.indice{justify-self:end;display:grid;width:min(100%,370px)}
 .indice a{position:relative;display:grid;padding:9px 0 9px 24px;line-height:1.3}
 .indice a::before{content:"";position:absolute;left:0;top:16px;width:9px;height:9px;background:var(--rojo);opacity:0}
 .indice a.activa::before{opacity:1}
