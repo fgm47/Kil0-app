@@ -1,0 +1,1 @@
+Pon aquí tus modelos .glb (Blender: Archivo > Exportar > glTF 2.0, formato glTF binario) y escribe su nombre en "modelo", en contenido.js

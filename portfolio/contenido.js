@@ -11,6 +11,8 @@
        pabellon  una estructura sobre un terreno
        sensores  una superficie con varillas que reaccionan al cursor
        nube      un cubo de puntos
+   - "modelo" es opcional: un modelo tuyo en .glb, dentro de la carpeta
+     modelos/, que sustituye a la forma. Ejemplo:  modelo: "lampara.glb"
    - Cuando un proyecto esté terminado, cambia  listo: false  por  listo: true
    ============================================================ */
 const PORTFOLIO = {
@@ -25,6 +27,7 @@ const PORTFOLIO = {
       programas: "Illustrator, InDesign",
       forma: "letra",
       letra: "A",
+      modelo: "",
       encargo: "¿Para quién era y qué tenía que comunicar?",
       proceso: "¿Qué alternativas probaste y por qué elegiste esta?",
       resultado: "¿Qué entregaste? Por ejemplo: logotipo, papelería, manual.",
@@ -37,6 +40,7 @@ const PORTFOLIO = {
       ano: "",
       programas: "AutoCAD, Blender",
       forma: "pabellon",
+      modelo: "",
       encargo: "¿Qué espacio era, de cuántos metros y para qué uso?",
       proceso: "¿Cómo pasaste del plano al modelo 3D? ¿Qué cambió por el camino?",
       resultado: "¿Qué entregaste? Por ejemplo: planos acotados y renders.",
@@ -49,6 +53,7 @@ const PORTFOLIO = {
       ano: "",
       programas: "Arduino",
       forma: "sensores",
+      modelo: "",
       encargo: "¿Qué tenía que hacer el objeto y quién lo iba a usar?",
       proceso: "¿Qué sensores y actuadores usaste? ¿Qué falló la primera vez?",
       resultado: "¿Funciona? Cuenta qué hace cuando alguien lo usa.",

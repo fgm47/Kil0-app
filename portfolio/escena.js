@@ -1,8 +1,10 @@
-/* Escena 3D: líneas y puntos en WebGL, vistos en un monitor CRT.
+/* Escena 3D con Three.js: líneas y puntos vistos en un monitor CRT.
    Expone ESCENA = { ir, pausa, resalta, cuadro } para portfolio.js. */
 const ESCENA = (() => {
-const cv = document.getElementById("escena"), gl = cv.getContext("webgl", { antialias: false, alpha: false, preserveDrawingBuffer: false });
-if (!gl) return null;
+const cv = document.getElementById("escena"), V2 = THREE.Vector2, V3 = THREE.Vector3;
+let ren;
+try { ren = new THREE.WebGLRenderer({ canvas: cv, antialias: false }); } catch { return null; }
+THREE.ColorManagement.enabled = false; ren.outputColorSpace = THREE.LinearSRGBColorSpace; ren.autoClear = false;
 const TAU = Math.PI * 2, N = PORTFOLIO.proyectos.length, F = 5.2;
 const quieto = matchMedia("(prefers-reduced-motion:reduce)").matches;
 
@@ -111,46 +113,69 @@ const campo = m => { // columnas de fondo que unen los volúmenes
   }
 };
 
-/* ---------- Programas ---------- */
-const prog = (v, f) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(o)); gl.attachShader(p, o); }
-  gl.linkProgram(p); const u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name; u[n] = gl.getUniformLocation(p, n); } return { p, u }; };
-const G = prog(`attribute vec3 p,c;attribute vec4 a;uniform vec4 o,cam;uniform vec3 mira;uniform vec2 des,raton;uniform float t,crece,asp,alto;varying vec3 v;
-vec3 gira(vec3 q,float g){float s=sin(g),k=cos(g);return vec3(q.x*k+q.z*s,q.y,q.z*k-q.x*s);}
-void main(){vec3 q=p;vec2 d=q.xz-raton;q.y+=a.x*sin(t*1.5+a.y)+a.z*exp(-dot(d,d)*7.)*.9;q.y*=crece;
-  q=gira(q,o.w)+o.xyz;q=gira(q-mira,cam.x);
-  float s=sin(cam.y),k=cos(cam.y),y=q.y*k-q.z*s,z=q.y*s+q.z*k,w=max(.2,cam.z-z);
-  gl_Position=vec4(${F.toFixed(1)}*q.x/asp+des.x*w,${F.toFixed(1)}*y+des.y*w,0.,w);
-  gl_PointSize=max(2.,a.w*${F.toFixed(1)}*alto/w);
-  v=c*clamp(1.+z*.13,.3,1.5);}`,
-`precision mediump float;varying vec3 v;uniform float brillo,puntos;void main(){float k=1.;if(puntos>.5){vec2 d=gl_PointCoord-.5;if(dot(d,d)>.25)discard;k=.8+.35*sin(gl_PointCoord.y*40.);}gl_FragColor=vec4(v*brillo*k,1.);}`);
-const PAN = `attribute vec2 p;varying vec2 u;void main(){u=p*.5+.5;gl_Position=vec4(p,0.,1.);}`;
-const B = prog(PAN, `precision mediump float;varying vec2 u;uniform sampler2D s;uniform vec2 d;void main(){vec3 c=texture2D(s,u).rgb*.2;c+=(texture2D(s,u+d).rgb+texture2D(s,u-d).rgb)*.17;c+=(texture2D(s,u+d*2.).rgb+texture2D(s,u-d*2.).rgb)*.12;c+=(texture2D(s,u+d*3.3).rgb+texture2D(s,u-d*3.3).rgb)*.07;c+=(texture2D(s,u+d*5.).rgb+texture2D(s,u-d*5.).rgb)*.04;gl_FragColor=vec4(c,1.);}`);
-const C = prog(PAN, `precision highp float;varying vec2 u;uniform sampler2D s,h;uniform vec2 px;uniform float t;
+/* ---------- Materiales y objetos ---------- */
+const comun = { t: { value: 0 }, alto: { value: 1 } };
+const material = (puntos, u) => new THREE.ShaderMaterial({
+  uniforms: { ...comun, ...u, puntos: { value: puntos } }, depthTest: false, depthWrite: false, transparent: true,
+  blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcColorFactor,
+  vertexShader: `attribute vec3 tinte;attribute vec4 anima;uniform float t,crece,alto;uniform vec2 raton;varying vec3 v;
+    void main(){vec3 q=position;vec2 d=q.xz-raton;q.y+=anima.x*sin(t*1.5+anima.y)+anima.z*exp(-dot(d,d)*7.)*.9;q.y*=crece;
+    vec4 m=modelViewMatrix*vec4(q,1.);gl_Position=projectionMatrix*m;
+    gl_PointSize=max(2.,anima.w*${F.toFixed(1)}*alto/gl_Position.w);
+    float z=distance(cameraPosition,vec3(0.,cameraPosition.y*.02,0.))+m.z;v=tinte*clamp(1.+z*.13,.3,1.5);}`,
+  fragmentShader: `varying vec3 v;uniform float brillo,puntos;void main(){float k=1.;if(puntos>.5){vec2 d=gl_PointCoord-.5;if(dot(d,d)>.25)discard;k=.8+.35*sin(gl_PointCoord.y*40.);}gl_FragColor=vec4(v*brillo*k,1.);}` });
+const geo = d => { const g = new THREE.BufferGeometry(), n = d.length / 10, p = [], c = [], a = [];
+  for (let i = 0; i < n; i++) { const k = i * 10; p.push(d[k], d[k + 1], d[k + 2]); c.push(d[k + 3], d[k + 4], d[k + 5]); a.push(d[k + 6], d[k + 7], d[k + 8], d[k + 9]); }
+  g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); g.setAttribute("tinte", new THREE.Float32BufferAttribute(c, 3)); g.setAttribute("anima", new THREE.Float32BufferAttribute(a, 4)); return g; };
+const arma = f => {
+  const m = malla(), g = new THREE.Group(), u = { brillo: { value: 1 }, crece: { value: 1 }, raton: { value: new V2(99, 99) } }; f(m);
+  for (const [d, K, p] of [[m.L, THREE.LineSegments, 0], [m.D, THREE.Points, 1]]) if (d.length) { const o = new K(geo(d), material(p, u)); o.frustumCulled = false; g.add(o); }
+  g.userData = u; return g;
+};
+const mundo = new THREE.Scene(), fondo = arma(campo); mundo.add(fondo);
+const cosas = PORTFOLIO.proyectos.map((p, i) => {
+  const s = sitio(i), c = { s, luz: 1, g: null };
+  const pon = f => { if (c.g) mundo.remove(c.g); c.g = arma(m => { peana(m); f(m, p); }); c.g.position.set(...s); mundo.add(c.g); };
+  pon(FORMAS[p.forma] || FORMAS.nube);
+  if (p.modelo) carga(p.modelo).then(f => pon(f)).catch(e => console.warn(`No se ha podido cargar modelos/${p.modelo}. Si has abierto index.html con doble clic, el navegador no deja leer modelos: súbelo a una web o usa un servidor local.`, e));
+  return c;
+});
+// Modelo .glb convertido en aristas, centrado y a la escala de la peana
+async function carga(nombre) {
+  const { scene: e } = await new THREE.GLTFLoader().loadAsync("modelos/" + encodeURIComponent(nombre));
+  e.updateMatrixWorld(true);
+  const caja = new THREE.Box3().setFromObject(e), tam = caja.getSize(new V3()), cen = caja.getCenter(new V3()), k = Math.min(1.7 / Math.hypot(tam.x, tam.z), 1.35 / tam.y), partes = [];
+  if (caja.isEmpty() || !isFinite(k)) throw Error("El modelo no tiene mallas");
+  e.traverse(o => { if (!o.isMesh) return;
+    const g = o.geometry.clone().applyMatrix4(o.matrixWorld), n = (g.index || g.attributes.position).count / 3;
+    let l = new THREE.EdgesGeometry(g, 18); if (l.attributes.position.count / 2 < n * .25 && n < 20000) l = new THREE.WireframeGeometry(g); // superficies suaves: malla completa
+    partes.push(l.attributes.position); });
+  return m => { for (const q of partes) for (let i = 0; i < q.count; i += 2) {
+    const v = j => [(q.getX(j) - cen.x) * k, (q.getY(j) - caja.min.y) * k + .03, (q.getZ(j) - cen.z) * k], a = v(i), b = v(i + 1), h = Math.min(1, (a[1] + b[1]) / 2 / Math.max(.2, tam.y * k));
+    m.seg(a, b, NAR.map((c, x) => c * (1 - h) + [.35, .7, 1][x] * h)); } };
+}
+
+/* ---------- Monitor: resplandor, desfase de color y líneas de barrido ---------- */
+const lienzo = () => new THREE.WebGLRenderTarget(2, 2, { depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter });
+const T = [lienzo(), lienzo(), lienzo()], orto = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), trian = new THREE.BufferGeometry();
+trian.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
+const pasada = (uniforms, fragmentShader) => { const o = new THREE.Mesh(trian, new THREE.ShaderMaterial({ uniforms, fragmentShader, depthTest: false, depthWrite: false, blending: THREE.NoBlending, vertexShader: `varying vec2 u;void main(){u=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}` })), s = new THREE.Scene(); o.frustumCulled = false; s.add(o);
+  return f => { ren.setRenderTarget(f); ren.render(s, orto); }; };
+const uB = { s: { value: null }, d: { value: new V2() } }, uC = { s: { value: T[0].texture }, h: { value: T[2].texture }, px: { value: new V2() }, t: comun.t };
+const desenfoca = pasada(uB, `varying vec2 u;uniform sampler2D s;uniform vec2 d;void main(){vec3 c=texture2D(s,u).rgb*.2;c+=(texture2D(s,u+d).rgb+texture2D(s,u-d).rgb)*.17;c+=(texture2D(s,u+d*2.).rgb+texture2D(s,u-d*2.).rgb)*.12;c+=(texture2D(s,u+d*3.3).rgb+texture2D(s,u-d*3.3).rgb)*.07;c+=(texture2D(s,u+d*5.).rgb+texture2D(s,u-d*5.).rgb)*.04;gl_FragColor=vec4(c,1.);}`);
+const monitor = pasada(uC, `varying vec2 u;uniform sampler2D s,h;uniform vec2 px;uniform float t;
 void main(){vec2 c=u-.5;vec2 e=vec2(px.x*(.45+2.2*dot(c,c)),0.);
   vec3 k=vec3(texture2D(s,u+e).r,texture2D(s,u).g,texture2D(s,u-e).b);vec3 g=texture2D(h,u).rgb;
   float l=.8+.2*sin(u.y/px.y*3.14159);
   k=k*l*1.25+g*1.15;k+=vec3(.012,.016,.02)*(1.-dot(c,c)*2.2);
-  float n=fract(sin(dot(gl_FragCoord.xy+t,vec2(12.9898,78.233)))*43758.5);k+=(n-.5)*.022;
+  float n=fract(sin(dot(gl_FragCoord.xy+mod(t,7.),vec2(12.9898,78.233)))*43758.5);k+=(n-.5)*.022;
   gl_FragColor=vec4(k*(1.-dot(c,c)*.55),1.);}`);
-const vbo = d => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW); return { b, n: d.length / 10 }; };
-const arma = f => { const m = malla(); f(m); return { L: vbo(m.L), D: vbo(m.D) }; };
-const fondo = arma(campo);
-const cosas = PORTFOLIO.proyectos.map((p, i) => ({ ...arma(m => { peana(m); (FORMAS[p.forma] || FORMAS.nube)(m, p); }), s: sitio(i), luz: 1 }));
-const cuad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, cuad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-
-/* ---------- Lienzos intermedios ---------- */
-const lienzo = () => ({ x: gl.createTexture(), f: gl.createFramebuffer() });
-const T = [lienzo(), lienzo(), lienzo()];
-let W = 0, H = 0, w = 0, h = 0;
-const mide = (A, Z, dpr) => {
-  W = cv.width = Math.round(A * dpr); H = cv.height = Math.round(Z * dpr); w = Math.max(2, Math.round(A * .8)); h = Math.max(2, Math.round(Z * .8));
-  T.forEach((q, i) => { gl.bindTexture(gl.TEXTURE_2D, q.x); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, i ? w >> 1 : w, i ? h >> 1 : h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, q.f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, q.x, 0); });
-};
+let w = 0, h = 0;
+const mide = (A, Z, dpr) => { ren.setPixelRatio(dpr); ren.setSize(A, Z, false); w = Math.max(2, Math.round(A * .8)); h = Math.max(2, Math.round(Z * .8)); T.forEach((q, i) => q.setSize(i ? w >> 1 : w, i ? h >> 1 : h)); };
 
 /* ---------- Cámara ---------- */
-let vista = { tipo: "inicio" }, giro = .5, t = 0, crece = quieto ? 1 : 0, parado = quieto, enc = -1, raton = [9, 9], cam = null;
+const ojo = new THREE.PerspectiveCamera(2 * Math.atan(1 / F) * 180 / Math.PI, 1, .1, 200);
+let alza = 0, vista = { tipo: "inicio" }, giro = .5, t = 0, crece = quieto ? 1 : 0, parado = quieto, enc = -1, raton = [9, 9], cam = null;
 const meta = () => {
   const a = w / h, alta = a < .95;
   if (vista.tipo === "proyecto") return { mira: [cosas[vista.i].s[0], .62, cosas[vista.i].s[2]], tilt: .42, d: alta ? F * 1.55 / (a * .92) : Math.max(F * 1.45, F * 1.6 / (a * .52)), des: alta ? [0, .42] : [-.46, .05] };
@@ -161,48 +186,42 @@ const meta = () => {
 };
 const acerca = k => { const m = meta(); if (!cam) { cam = m; return; } cam.mira = cam.mira.map((v, i) => v + (m.mira[i] - v) * k); cam.des = cam.des.map((v, i) => v + (m.des[i] - v) * k); cam.tilt += (m.tilt - cam.tilt) * k; cam.d += (m.d - cam.d) * k; };
 const propio = i => giro * -.35 + i * 1.1; // cada volumen gira además sobre sí mismo
-const proy = ([x, y, z]) => { const a = w / h; x -= cam.mira[0]; y -= cam.mira[1]; z -= cam.mira[2]; const s = Math.sin(giro), k = Math.cos(giro), X = x * k + z * s, Z = z * k - x * s, S = Math.sin(cam.tilt), K = Math.cos(cam.tilt), q = cam.d - (y * S + Z * K);
-  return [(F * X / a / q + cam.des[0]) * .5 + .5, .5 - (F * (y * K - Z * S) / q + cam.des[1]) * .5, q]; };
+const enfoca = () => { // cámara en órbita; "des" desplaza la imagen para dejar sitio a la ficha
+  const T = Math.max(.06, Math.min(1.45, cam.tilt + alza)), m = new V3(...cam.mira);
+  ojo.position.set(-Math.sin(giro) * Math.cos(T), Math.sin(T), Math.cos(giro) * Math.cos(T)).multiplyScalar(cam.d).add(m); ojo.lookAt(m);
+  ojo.aspect = w / h; ojo.updateProjectionMatrix(); ojo.projectionMatrix.elements[8] = -cam.des[0]; ojo.projectionMatrix.elements[9] = -cam.des[1];
+  ojo.projectionMatrixInverse.copy(ojo.projectionMatrix).invert(); ojo.updateMatrixWorld();
+};
+const proy = p => { const v = new V3(...p).project(ojo); return [v.x * .5 + .5, .5 - v.y * .5]; };
+const rayo = new THREE.Raycaster(), apunta = q => { rayo.setFromCamera(new V2(...q), ojo); return rayo.ray; };
 
 /* ---------- Pintar ---------- */
-const atr = (P, b, l, s) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); let o = 0; for (const [n, k] of l) { const i = gl.getAttribLocation(P.p, n); if (i >= 0) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, k, gl.FLOAT, false, s * 4, o * 4); } o += k; } };
-const tres = [["p", 3], ["c", 3], ["a", 4]];
+const plano = new THREE.Plane(new V3(0, 1, 0), -.4), toque = new V3();
 const pinta = () => {
-  gl.bindFramebuffer(gl.FRAMEBUFFER, T[0].f); gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
-  gl.useProgram(G.p); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR);
-  const u = G.u, tenue = Math.min(1, .5 + w / 1700); gl.uniform4f(u.cam, giro, cam.tilt, cam.d, 0); gl.uniform3f(u.mira, ...cam.mira); gl.uniform2f(u.des, ...cam.des); gl.uniform1f(u.asp, w / h); gl.uniform1f(u.alto, h); gl.uniform1f(u.t, t);
-  const saca = (g, o, luz, c) => { gl.uniform4f(u.o, ...o); gl.uniform1f(u.brillo, luz * tenue); gl.uniform1f(u.crece, c); for (const [k, m, p] of [["L", gl.LINES, 0], ["D", gl.POINTS, 1]]) if (g[k].n) { gl.uniform1f(u.puntos, p); atr(G, g[k].b, tres, 10); gl.drawArrays(m, 0, g[k].n); } };
-  gl.uniform2f(u.raton, 99, 99);
-  saca(fondo, [0, 0, 0, 0], vista.tipo === "proyecto" ? .3 : .85, suave(Math.min(1, crece * 1.4)));
-  cosas.forEach((c, i) => { gl.uniform2f(u.raton, ...(enCosa(i) || [99, 99])); if (c.luz > .01) saca(c, [...c.s, propio(i)], c.luz, suave(Math.max(0, Math.min(1, crece * 1.8 - i * .25)))); });
-  gl.disable(gl.BLEND);
-  const pasa = (P, f, a, b, tex, pon) => { gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.viewport(0, 0, a, b); gl.useProgram(P.p); tex.forEach((x, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, x); }); pon(P.u); atr(P, cuad, [["p", 2]], 2); gl.drawArrays(gl.TRIANGLES, 0, 3); };
-  pasa(B, T[1].f, w >> 1, h >> 1, [T[0].x], u => gl.uniform2f(u.d, 2 / w, 0));
-  pasa(B, T[2].f, w >> 1, h >> 1, [T[1].x], u => gl.uniform2f(u.d, 0, 2 / h));
-  pasa(C, null, W, H, [T[0].x, T[2].x], u => { gl.uniform1i(u.s, 0); gl.uniform1i(u.h, 1); gl.uniform2f(u.px, 1 / w, 1 / h); gl.uniform1f(u.t, t % 7); });
-  gl.activeTexture(gl.TEXTURE0);
-};
-// Cursor llevado al plano del volumen, para que las varillas reaccionen
-const enCosa = i => {
-  if (raton[0] > 2) return null;
-  const a = w / h, X = (raton[0] - cam.des[0]) * a / F, Y = (raton[1] - cam.des[1]) / F, S = Math.sin(cam.tilt), K = Math.cos(cam.tilt), y = .4 - cam.mira[1];
-  const Z = (y * K - Y * (cam.d - y * S)) / (S - Y * K), q = cam.d - y * S - Z * K, x = X * q, s = Math.sin(giro), k = Math.cos(giro);
-  const px = x * k - Z * s + cam.mira[0] - cosas[i].s[0], pz = Z * k + x * s + cam.mira[2] - cosas[i].s[2], g = propio(i), gs = Math.sin(g), gk = Math.cos(g);
-  return [px * gk - pz * gs, pz * gk + px * gs];
+  enfoca(); comun.t.value = t; comun.alto.value = h;
+  const tenue = Math.min(1, .5 + w / 1700), pon = (g, luz, c) => { g.userData.brillo.value = luz * tenue; g.userData.crece.value = c; };
+  pon(fondo, vista.tipo === "proyecto" ? .3 : .85, suave(Math.min(1, crece * 1.4)));
+  const da = raton[0] < 2 && apunta(raton).intersectPlane(plano, toque); // el cursor levanta las varillas
+  cosas.forEach((c, i) => { const g = c.g; g.rotation.y = propio(i); g.visible = c.luz > .01; pon(g, c.luz, suave(Math.max(0, Math.min(1, crece * 1.8 - i * .25)))); g.updateMatrixWorld();
+    if (da) { const l = g.worldToLocal(toque.clone()); g.userData.raton.value.set(l.x, l.z); } else g.userData.raton.value.set(99, 99); });
+  ren.setRenderTarget(T[0]); ren.setClearColor(0, 1); ren.clear(); ren.render(mundo, ojo);
+  uB.s.value = T[0].texture; uB.d.value.set(2 / w, 0); desenfoca(T[1]);
+  uB.s.value = T[1].texture; uB.d.value.set(0, 2 / h); desenfoca(T[2]);
+  uC.px.value.set(1 / w, 1 / h); monitor(null);
 };
 
 /* ---------- Gestos ---------- */
 let tira = null, inercia = 0, movido = 0, alElegir = () => {}, alPintar = () => {};
 const local = e => [e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2];
-const cual = e => { let m = -1, d = 1e9; cosas.forEach((c, i) => { const p = proy([c.s[0], .55, c.s[2]]), r = F * 1.05 / p[2] * innerHeight / 2, q = Math.hypot(p[0] * innerWidth - e.clientX, p[1] * innerHeight - e.clientY); if (q < r && p[2] < d) { d = p[2]; m = i; } }); return m; };
-cv.addEventListener("pointerdown", e => { tira = e.clientX; movido = 0; inercia = 0; cv.setPointerCapture(e.pointerId); });
-cv.addEventListener("pointermove", e => { raton = local(e); if (tira !== null) { const d = (e.clientX - tira) * .006; giro += d; inercia = d; movido += Math.abs(d); tira = e.clientX; } else if (vista.tipo === "inicio" && e.pointerType === "mouse") { enc = cual(e); cv.style.cursor = enc >= 0 ? "pointer" : ""; } });
+const bola = new THREE.Sphere(), cual = e => { const r = apunta(local(e)); let m = -1, d = 1e9; cosas.forEach((c, i) => { bola.center.set(c.s[0], .55, c.s[2]); bola.radius = 1.05; const p = r.intersectSphere(bola, new V3()), q = p && p.distanceTo(ojo.position); if (p && q < d) { d = q; m = i; } }); return m; };
+cv.addEventListener("pointerdown", e => { tira = [e.clientX, e.clientY]; movido = 0; inercia = 0; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener("pointermove", e => { raton = local(e); if (tira !== null) { const d = (e.clientX - tira[0]) * .006, v = (e.clientY - tira[1]) * .004; giro += d; inercia = d; alza = Math.max(-.6, Math.min(1, alza + v)); movido += Math.abs(d) + Math.abs(v); tira = [e.clientX, e.clientY]; } else if (vista.tipo === "inicio" && e.pointerType === "mouse") { enc = cual(e); cv.style.cursor = enc >= 0 ? "pointer" : ""; } });
 const suelta = e => { if (tira !== null && movido < .03 && e.type === "pointerup" && vista.tipo !== "proyecto") { const i = cual(e); if (i >= 0) alElegir(i); } tira = null; };
 cv.addEventListener("pointerup", suelta); cv.addEventListener("pointercancel", suelta); cv.addEventListener("pointerleave", () => { raton = [9, 9]; enc = -1; });
 
 const encaja = () => { mide(innerWidth, innerHeight, Math.min(2, devicePixelRatio || 1)); cam = cam && !quieto ? cam : meta(); };
 addEventListener("resize", () => { encaja(); cam = meta(); });
-encaja();
+encaja(); enfoca();
 let ult = 0;
 const paso = m => {
   const d = Math.min(.05, (m - ult) / 1000); ult = m;
@@ -220,7 +239,7 @@ const paso = m => {
 requestAnimationFrame(paso);
 
 return {
-  ir: v => { vista = v; enc = -1; raton = [9, 9]; cv.style.cursor = ""; },
+  ir: v => { vista = v; alza = 0; enc = -1; raton = [9, 9]; cv.style.cursor = ""; },
   pausa: v => { parado = v; }, parado: () => parado,
   resalta: i => { enc = i; }, senalado: () => enc,
   gira: d => { inercia = d; },
@@ -228,10 +247,10 @@ return {
   ancla: i => proy([cosas[i].s[0], 1.45, cosas[i].s[2]]),
   // Imagen fija de una vista, para el PDF
   cuadro: (v, A, Z) => {
-    const g = [vista, cam, crece, cosas.map(c => c.luz), giro, raton]; vista = v; crece = 1; giro = .62; raton = [9, 9]; mide(A, Z, 1); cam = meta();
+    const g = [vista, cam, crece, cosas.map(c => c.luz), giro, raton, alza]; alza = 0; vista = v; crece = 1; giro = .62; raton = [9, 9]; mide(A, Z, 1); cam = meta();
     cosas.forEach((c, i) => { c.luz = v.tipo === "proyecto" ? (i === v.i ? 1.1 : 0) : 1; }); pinta();
     const o = document.createElement("canvas"); o.width = A; o.height = Z; o.getContext("2d").drawImage(cv, 0, 0);
-    [vista, cam, crece, , giro, raton] = g; cosas.forEach((c, i) => { c.luz = g[3][i]; }); encaja(); return o;
+    [vista, cam, crece, , giro, raton, alza] = g; cosas.forEach((c, i) => { c.luz = g[3][i]; }); encaja(); return o;
   }
 };
 })();
