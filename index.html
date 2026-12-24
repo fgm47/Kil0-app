@@ -597,14 +597,13 @@ function localWriteAll(data){
   try { localStorage.setItem(LOCAL_KEY, JSON.stringify(data)); } catch(e){}
 }
 function defaultProfile(){
-  return { dailyCalorieMax: 1450, startWeightKg: 101, heightM: 1.67, startDate: todayISO() };
+  return { dailyCalorieMax: 1450, startDate: todayISO() };
 }
 
 function makeLocalBackend(){
   var data = localReadAll();
   if (!data) {
     data = { profile: defaultProfile(), bodyweight: {}, workouts: [], customExercises: [], calories: {} };
-    data.bodyweight[todayISO()] = { weightKg: data.profile.startWeightKg, date: todayISO() };
     localWriteAll(data);
   }
   return {
@@ -636,7 +635,6 @@ async function makeDbBackend(dbCap, profileDoc){
     if (!snap.exists) {
       var def = defaultProfile();
       await profileDoc.set(def);
-      await profileDoc.collection('bodyweight').doc(def.startDate).set({date:def.startDate, weightKg:def.startWeightKg});
       return def;
     }
     return snap.data();
