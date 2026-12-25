@@ -23,6 +23,8 @@
    ============================================================ */
 const PORTFOLIO = {
   nombre: "Fernando García Micaelo",
+  estilo: "banda",         // banda, plano, arrobas o halo
+  probarEstilos: true,    // muestra abajo los botones para comparar; ponlo en false al decidirte
   presentacion: "Estudio Diseño Integral y Gestión de la Imagen y busco prácticas.",
 
   areas: [
