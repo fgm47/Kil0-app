@@ -1,5 +1,5 @@
 /* Escena 3D con Three.js. Cada apartado es un objeto que gira y se dibuja con una trama
-   de puntos cuadrados, delante de un degradado que fluye por toda la pantalla. Expone ESCENA para portfolio.js. */
+   de puntos cuadrados, delante de un halo de luz que se parte en gotas y se vuelve a unir. Expone ESCENA para portfolio.js. */
 const ESCENA = (() => {
 const cv = document.getElementById("escena"), V2 = THREE.Vector2, V3 = THREE.Vector3;
 let ren;
@@ -8,9 +8,9 @@ THREE.ColorManagement.enabled = false; ren.outputColorSpace = THREE.LinearSRGBCo
 const TAU = Math.PI * 2, F = 5, quieto = matchMedia("(prefers-reduced-motion:reduce)").matches;
 const suave = t => t * t * (3 - 2 * t), tope = t => Math.max(0, Math.min(1, t));
 // Cómo se presenta cada modelo: inclinación, ángulo de partida, tamaño (r montado, R separado), si oscila en vez
-// de dar la vuelta, y "calor": 0 = degradado más azul, 1 = más rojo
-const POSE = { interior: { tilt: .5, ini: -.78, vaiven: .42, r: 78, R: 96 }, cafetera: { calor: .8, tilt: .28, ini: .3, r: 74, R: 104 }, letras: { calor: .35, tilt: .16, vaiven: .6, r: 66, R: 74 }, megafono: { calor: 1, tilt: .22, ini: -.45, vaiven: .55, r: 64, R: 82 },
-  pabellon: { tilt: .3, ini: .05, r: 78, R: 108 }, "nucleo-axis": { calor: 1, tilt: .3, r: 74, R: 98 }, logo: { calor: .2, tilt: .1, vaiven: .62, r: 74 }, publicos: { calor: .9, tilt: .62, r: 76, R: 84 } };
+// de dar la vuelta, y "calor": 0 = halo azul con borde rojo, 1 = al revés
+const POSE = { interior: { tilt: .5, ini: -.78, vaiven: .42, r: 78, R: 96 }, cafetera: { calor: 1, tilt: .28, ini: .3, r: 74, R: 104 }, letras: { tilt: .16, vaiven: .6, r: 66, R: 74 }, megafono: { calor: 1, tilt: .22, ini: -.45, vaiven: .55, r: 64, R: 82 },
+  pabellon: { tilt: .3, ini: .05, r: 78, R: 108 }, "nucleo-axis": { calor: 1, tilt: .3, r: 74, R: 98 }, logo: { tilt: .1, vaiven: .62, r: 74 }, publicos: { calor: 1, tilt: .62, r: 76, R: 84 } };
 const nombres = [...new Set(PORTFOLIO.areas.flatMap(a => [a.modelo, ...a.proyectos.map(p => p.modelo)]).filter(Boolean))];
 
 /* ---------- Objetos ---------- */
@@ -60,28 +60,37 @@ const cosas = nombres.map(n => { const c = { pose: POSE[n] || { tilt: .3, r: 74 
 const blando = { magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter };
 const lienzo = new THREE.WebGLRenderTarget(2, 2, blando), nube = new THREE.WebGLRenderTarget(2, 2, blando), orto = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), trian = new THREE.BufferGeometry();
 trian.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
-const U = { s: { value: lienzo.texture }, b: { value: nube.texture }, celda: { value: 5 }, rej: { value: new V2() }, res: { value: new V2() }, cen: { value: new V2() }, R: { value: 200 }, t: { value: 0 }, dis: { value: 0 }, fuerza: { value: 1 }, halo: { value: 1 }, calor: { value: 0 }, raton: { value: new V2(-999, -999) } };
+const U = { s: { value: lienzo.texture }, b: { value: nube.texture }, celda: { value: 5 }, rej: { value: new V2() }, res: { value: new V2() }, cen: { value: new V2() }, R: { value: 200 }, t: { value: 0 }, dis: { value: 0 }, fuerza: { value: 1 }, halo: { value: 1 }, calor: { value: 0 }, calma: { value: 0 }, raton: { value: new V2(-999, -999) } };
 const pase = fragmentShader => { const m = new THREE.Mesh(trian, new THREE.ShaderMaterial({ uniforms: U, depthTest: false, depthWrite: false, vertexShader: `void main(){gl_Position=vec4(position.xy,0.,1.);}`, fragmentShader })), e = new THREE.Scene(); m.frustumCulled = false; e.add(m); return e; };
-const FINO = 10; // el degradado se calcula en pequeño y se amplía: es suave y así no pesa
+const FINO = 2; // el halo se calcula a media resolución: es luz difusa y así pesa menos
 const fondo = pase(`
-uniform float R,t,calor;uniform vec2 cen,res;
-float az(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float ru(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(az(i),az(i+vec2(1,0)),f.x),mix(az(i+vec2(0,1)),az(i+1.),f.x),f.y);}
-float fb(vec2 p){return ru(p)*.62+ru(p*1.9+3.7)*.28+ru(p*3.7+9.1)*.1;}
-void main(){vec2 p=(gl_FragCoord.xy*${FINO}.-cen)/R;float T=t*.09;
-  // la luz se estira y se pliega sin llegar a tener contorno; el color recorre blanco, azul, violeta y rojo
-  vec2 w=vec2(fb(p*.34+vec2(T,2.-T*.5)),fb(p*.34+vec2(7.3-T*.6,T)))-.5;
-  vec2 v=vec2(ru((p+w*2.)*.5+vec2(1.7,9.2+T)),ru((p+w*2.)*.5+vec2(8.3-T,2.8)))-.5;
-  vec2 q=p*vec2(.6,.84)+w*1.7+v*.9;float d=dot(q,q);
-  float b=.5+.5*sin(q.x*1.25-q.y*1.7+w.y*4.+v.x*2.+T*1.6+calor*1.1),n=ru(p*.55-w*2.+vec2(4.,T));
-  vec3 c=mix(vec3(.13,.10,1.),vec3(.52,.20,1.),smoothstep(.30,.58,b));
-  c=mix(c,vec3(1.,.16,.22),smoothstep(.55,.80-.06*calor,b));c=mix(c,vec3(1.,.36,.13),smoothstep(.84,1.,b)*(.3+.7*calor));
-  c=mix(c,vec3(.74,.80,1.),smoothstep(.46,.04,b)*smoothstep(.28,.7,n)*.95);
-  float m=exp(-d*.8)*(.55+1.*smoothstep(.12,.7,n))+exp(-d*.28)*.13;
-  vec2 e=gl_FragCoord.xy*${FINO}./res; // calma detrás del menú y de los textos de abajo
-  m*=mix(.42,1.,smoothstep(.0,.42,e.y))*mix(1.,.45,smoothstep(.86,.97,e.y));
-  m*=1.-.62*smoothstep(.42,.68,e.x)*(1.-smoothstep(.34,.62,e.y));
-  gl_FragColor=vec4(sqrt(min(c*m,1.)),1.);}`);
+uniform float R,t,calor,calma;uniform vec2 cen,res;
+// va y vuelve con calma: se queda un rato unido, se separa y regresa
+float ida(float v,float f){return smoothstep(-.25,.85,sin(t*v+f));}
+void main(){vec2 f=gl_FragCoord.xy*${FINO}.,p=(f-cen)/R;float an0=clamp(res.x/R*.27,.62,1.35);
+  p+=.035*vec2(sin(p.y*2.6+t*.45),sin(p.x*2.3-t*.38+1.));
+  // dos masas grandes que se parten por la mitad y cinco gotas que salen de ellas; todas se funden al acercarse
+  vec3 g0[7];float s=ida(.23,-.5),ga=.5+t*.07;vec2 u=vec2(cos(ga),sin(ga)*.55);
+  g0[0]=vec3(u*(.10+.62*s)*an0,.80-.16*s);g0[1]=vec3(-u*(.10+.62*s)*an0,.80-.24*s);
+  for(int i=0;i<5;i++){float n=float(i),b=n*1.2566+.35+.35*sin(t*.11+n*2.)+t*.03,k=ida(.31+.035*n,n*2.4+.9);
+    g0[i+2]=vec3(vec2(cos(b)*an0,sin(b)*.86)*(.42+(.98+.14*sin(n*3.))*k),.30-.05*sin(n*2.3)-.07*k);}
+  float w=0.,v=0.,ra=0.;vec2 l=vec2(0.);
+  for(int i=0;i<7;i++){vec2 q=p-g0[i].xy;float e=exp(-7.*(length(q)-g0[i].z));w+=e;float o=exp(-3.2*(length(q)-g0[i].z));v+=o;l+=o*q/g0[i].z;ra+=o*g0[i].z;} // la forma se une deprisa y el color despacio, para que no haya corte
+  l/=v;ra/=v;float gota=1.-smoothstep(.26,.5,ra),d=-log(w)/7.,g=.5+.5*dot(l/(length(l)+.22),vec2(cos(3.67-t*.08),sin(3.67-t*.08))),an=mix(.5,1.25,g)*(1.-.35*gota);
+  // la luz de siempre: arriba es un filo; abajo se llena de azul y blanco, y el borde se abre en rojo
+  float abajo=smoothstep(.55,-1.,l.y+.13*sin(l.x*2.3+.8+t*.25)),den=smoothstep(.03,-.05,d);
+  vec3 h=mix(vec3(.015,.012,.12),mix(mix(vec3(.17,.16,.95),vec3(.92,.10,.03),calor),mix(vec3(.86,.93,1.),vec3(1.,.72,.42),calor),smoothstep(.62,1.05,abajo)),abajo*abajo)*den*(.25+.75*smoothstep(.0,.9,abajo));
+  h*=1.-.55*smoothstep(-.16,-.02,d)*smoothstep(.2,.9,abajo);
+  h+=mix(mix(vec3(.20,.18,1.),vec3(.72,.78,1.),smoothstep(.3,-.7,l.y)),mix(vec3(1.,.18,.06),vec3(1.,.70,.42),smoothstep(.3,-.7,l.y)),calor)*smoothstep(.04,-.2,d)*gota*.8; // las gotas sueltas van llenas de luz
+  h+=mix(vec3(.36,.35,1.),vec3(1.,.42,.26),calor)*exp(-pow((d-.02)/(.075*an),2.))*(.45+.5*g);
+  h+=mix(vec3(.20,.17,.95),vec3(.95,.13,.06),calor)*exp(-pow((d-.10*an)/(.12*an),2.))*.75;
+  h+=mix(vec3(1.,.21,.07),vec3(.22,.18,1.),calor)*exp(-pow((d-.21*an)/(.125*an),2.))*(.25+.75*g)*.9;
+  h+=mix(vec3(1.,.19,.08),vec3(.55,.6,1.),calor)*exp(-pow((d+.02)/.02,2.))*(1.-g)*.95;
+  h+=mix(vec3(.30,.05,.10),vec3(.10,.06,.34),calor)*exp(-max(d,0.)*3.2)*step(0.,d)*.42; // resplandor largo: se pierde en el negro
+  vec2 e=f/res; // calma detrás del menú y de los textos de abajo
+  h*=mix(.45,1.,smoothstep(.04,.4,e.y))*mix(1.,.5,smoothstep(.87,.97,e.y))*(1.-.5*smoothstep(.5,.72,e.x)*(1.-smoothstep(.36,.6,e.y)));
+  h*=1.-.85*calma*smoothstep(.44,.6,e.x);
+  gl_FragColor=vec4(sqrt(min(h,1.)),1.);}`);
 const pantalla = pase(`
 uniform sampler2D s,b;uniform float celda,R,t,dis,fuerza,halo;uniform vec2 rej,res,raton;
 float az(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -145,7 +154,7 @@ addEventListener("resize", encaja); encaja(); requestAnimationFrame(paso);
 return {
   indice: n => nombres.indexOf(n),
   ver: (i, enArea) => { va = i; area = !!enArea; if (enArea && cosas[i].o?.despiece) cosas[i].abre = 1; },
-  zona: z => { if (zona && !quieto && Math.abs(z[2] - zona[2]) < 1 && z[0] === zona[0]) aro = null; zona = z; },
+  zona: z => { U.calma.value = z[3] || 0; if (zona && !quieto && Math.abs(z[2] - zona[2]) < 1 && z[0] === zona[0]) aro = null; zona = z; },
   luz: (f, h) => { fuerza = f; U.halo.value = h; },
   pausa: v => { parado = v; }, parado: () => parado, tocando: () => tira !== null,
   gira: d => { inercia = d; },

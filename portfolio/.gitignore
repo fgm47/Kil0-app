@@ -2,3 +2,5 @@
 fuentes/norn-mono.woff2
 # Email y telefono: el repositorio es publico
 datos-personales.js
+# Documentos completos: pesan y el repositorio es publico
+pdf/*.pdf

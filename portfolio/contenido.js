@@ -9,6 +9,8 @@
    - Para añadir un proyecto copia un bloque { id: … } entero; para quitarlo, bórralo.
    - "id" es su dirección: sin espacios ni tildes, y distinta en cada proyecto.
    - "portada" es la imagen que sale en la lista del apartado.
+   - "pdf" es el documento para descargar al final del proyecto; va en la carpeta pdf/.
+     Ejemplo:  pdf: ["dossier.pdf", "20 páginas, 4 MB"]
    - faseBeta: true  hace que salga también en la página de Fase Beta.
    - "bloques" son un título, un texto y de 1 a 4 imágenes.
      Con  grande: true  las imágenes ocupan todo el ancho.
@@ -35,6 +37,7 @@ const PORTFOLIO = {
           modelo: "pabellon",
           faseBeta: true,
           portada: "espacio-exterior.jpg",
+          pdf: ["fernando-garcia-micaelo-pabellon.pdf", "76 páginas, 13 MB"],
           titulo: "Pabellón",
           union: "Da cobijo y aísla del ruido. Sus paneles son los puzzles, pero solo responden si llevas el objeto en la mano.",
           entrada: "Una cápsula octogonal para cuatro personas. Se entra, se juega y se sale sin haber mirado el reloj.",
@@ -61,6 +64,7 @@ const PORTFOLIO = {
           modelo: "nucleo-axis",
           faseBeta: true,
           portada: "nucleo-axis-render.jpg",
+          pdf: ["fernando-garcia-micaelo-nucleo-axis.pdf", "52 páginas, 6 MB"],
           titulo: "Núcleo Axis",
           union: "Es la llave del pabellón: elige qué parte de la sala responde. Su forma pasa después a los carteles y al merchandising.",
           entrada: "El mando del refugio. Se agarra con una o dos manos y separa lo que gira de lo que se encaja.",
@@ -85,6 +89,7 @@ const PORTFOLIO = {
           modelo: "logo",
           faseBeta: true,
           portada: "grafica-senal.jpg",
+          pdf: ["fernando-garcia-micaelo-identidad.pdf", "90 páginas, 6 MB"],
           titulo: "Identidad",
           union: "Pone nombre, señales y voz a todo lo anterior, para reconocer el refugio y encontrarlo.",
           entrada: "Una marca construida a 45 grados. En la A hay una puerta iluminada: la entrada al refugio.",
@@ -111,6 +116,7 @@ const PORTFOLIO = {
           modelo: "publicos",
           faseBeta: true,
           portada: "gestion-publicos.jpg",
+          pdf: ["fernando-garcia-micaelo-campana.pdf", "43 páginas, 6 MB"],
           titulo: "Campaña",
           union: "Decide a quién contárselo, cuándo y cómo saber si ha funcionado.",
           entrada: "El plan para presentar el refugio a quien tiene entre 18 y 30 años y espera el tren casi cada día.",

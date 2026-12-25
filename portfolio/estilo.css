@@ -93,6 +93,16 @@ a:hover,button:hover{color:#ff8a66}
 .p-cv .titular{align-self:start;height:calc(100svh - clamp(120px,20vh,190px) - var(--m));display:flex;flex-direction:column;justify-content:flex-end}
 
 @media screen and (min-width:760px){.p-area h1{font-size:clamp(34px,3.7vw,60px)}}
+.descargas{margin:calc(var(--aire)*.5) 0;display:grid;grid-template-columns:repeat(12,1fr);gap:24px}
+.descargas h2{grid-column:1/5;padding-top:20px}.descargas div{grid-column:6/-1}
+.descargas a{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 24px;padding:20px 0;border-bottom:1px solid #ffffff2e}
+.descargas b{font-size:clamp(20px,1.9vw,28px);letter-spacing:-.03em}.descargas a:hover b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.25em}
+.descargas span{color:var(--tenue)}
+@media screen and (max-width:759px){.descargas{display:block}.descargas h2{margin-bottom:10px}}
+/* Portada: el nombre es el titular, así que no se repite en la cabecera; "Trabajos" rotula la lista */
+header:has(+ .p-trabajos) #nombre{display:none}header nav{margin-left:auto}
+.p-trabajos h1{font-size:clamp(33px,4.3vw,68px);max-width:14.5ch}
+.indice h2{margin:0 0 8px 24px;font-size:15px;color:var(--tenue)}
 @media screen and (max-width:759px){
   header{flex-wrap:wrap}header nav{gap:20px}
   .portada{grid-template-columns:minmax(0,1fr);align-content:end;gap:24px;padding-top:calc(58svh + 10px)}
